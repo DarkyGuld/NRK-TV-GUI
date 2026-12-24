@@ -1,0 +1,368 @@
+/* --------------------------------------------------------------------------
+   Overlegg (felles), nedlastingsskuff og mini-dock
+   -------------------------------------------------------------------------- */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.overlay.is-open {
+  pointer-events: auto;
+}
+
+.overlay-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.64);
+  opacity: 0;
+  transition: opacity var(--dur) var(--ease-out);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.overlay.is-open .overlay-backdrop {
+  opacity: 1;
+}
+
+.drawer-overlay {
+  z-index: 80;
+}
+
+.download-drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: min(440px, 100vw);
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-left: 1px solid var(--line-strong);
+  background: rgba(20, 20, 22, 0.95);
+  box-shadow: var(--shadow-modal);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  outline: none;
+  transform: translateX(100%);
+  transition: transform var(--dur) var(--ease-out);
+}
+
+.overlay.is-open .download-drawer {
+  transform: translateX(0);
+}
+
+.drawer-head {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 16px 14px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.drawer-head-copy {
+  min-width: 0;
+}
+
+.drawer-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--text);
+  font: 700 20px / 1.2 var(--font-ui);
+  letter-spacing: -0.01em;
+}
+
+.drawer-head .queue-summary {
+  margin: 6px 0 0;
+  color: var(--text-muted);
+  font: var(--t-subhead);
+  line-height: 1.4;
+}
+
+.drawer-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.drawer-head-actions .text-btn {
+  margin: 0;
+  height: 32px;
+  padding: 0 10px;
+}
+
+.drawer-close {
+  width: 36px;
+  height: 36px;
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.drawer-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 16px 16px 0;
+}
+
+.drawer-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: calc(44px + env(safe-area-inset-bottom, 0px));
+}
+
+.drawer-foot-note {
+  margin: 4px 2px 0;
+  color: var(--text-faint);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.download-drawer .side-card {
+  box-shadow: var(--shadow-card);
+}
+
+.download-drawer .options-card .card-head {
+  padding: 15px 18px 0;
+}
+
+.download-drawer .options-body {
+  gap: 15px;
+  padding: 14px 18px 4px;
+}
+
+.download-drawer .card-foot {
+  margin-top: 11px;
+  padding: 10px 18px 12px;
+}
+
+.download-drawer .queue-card {
+  padding-bottom: 0;
+}
+
+.download-drawer .queue-head {
+  align-items: center;
+  padding: 14px 18px 11px;
+}
+
+.download-drawer .queue-title-row .card-title {
+  gap: 8px;
+}
+
+.download-drawer .queue-list {
+  border-top: 1px solid var(--line);
+  padding: 0 0 calc(36px + env(safe-area-inset-bottom, 0px));
+}
+
+.download-drawer .job-card {
+  padding: 16px 18px 18px;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+}
+
+.download-drawer .job-card:last-child {
+  border-bottom: 0;
+}
+
+.download-drawer .job-card:hover {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.download-drawer .job-actions {
+  margin-top: 13px;
+}
+
+.download-drawer .job-actions .icon-btn {
+  width: 34px;
+  height: 34px;
+}
+
+.download-drawer .queue-list > .queue-empty {
+  padding-bottom: 28px;
+}
+
+.download-drawer .queue-offline {
+  margin: 0 18px 12px;
+}
+
+.download-drawer .job-skeleton {
+  padding: 18px;
+}
+
+/* Mini-dock for aktiv nedlasting */
+body.has-dock {
+  --dock-space: 144px;
+}
+
+.mini-dock {
+  position: fixed;
+  right: 20px;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  z-index: 55;
+  width: min(380px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 13px 16px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-panel);
+  background: rgba(22, 22, 24, 0.95);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  box-shadow: var(--shadow-modal);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), transform var(--dur) var(--ease-out);
+}
+
+.mini-dock:hover {
+  border-color: rgba(255, 255, 255, 0.28);
+  background: rgba(30, 30, 33, 0.97);
+}
+
+.mini-dock:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.dock-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dock-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+  font: var(--t-subhead);
+  font-weight: 600;
+}
+
+.dock-dot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--info);
+}
+
+.mini-dock[data-status="queued"] .dock-dot {
+  background: var(--text-faint);
+}
+
+.mini-dock[data-status="processing"] .dock-dot {
+  background: var(--wait);
+  animation: pulse 1.3s ease-in-out infinite;
+}
+
+.mini-dock[data-status="downloading"] .dock-dot {
+  background: var(--info);
+  animation: pulse 1.3s ease-in-out infinite;
+}
+
+.dock-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-muted);
+  font: var(--t-subhead);
+  white-space: nowrap;
+}
+
+.dock-more svg {
+  width: 14px;
+  height: 14px;
+}
+
+.dock-title {
+  overflow: hidden;
+  color: var(--text);
+  font: var(--t-headline);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dock-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+
+.dock-rate {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dock-percent {
+  flex: none;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.dock-track {
+  position: relative;
+  display: block;
+  height: 8px;
+  margin-top: 2px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.dock-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: transform var(--dur-slow) var(--ease-out), background var(--dur) var(--ease-out);
+}
+
+.dock-fill.is-indeterminate {
+  inset: 0 auto 0 0;
+  width: 38%;
+  background: var(--wait);
+  animation: indeterminate 1.25s ease-in-out infinite;
+}
+
+/* Avstand når mini-docken er synlig */
+body.has-dock .toasts {
+  bottom: calc(20px + var(--dock-space) + env(safe-area-inset-bottom, 0px));
+}
+
+body.has-dock .selection-bar {
+  bottom: calc(16px + var(--dock-space) + env(safe-area-inset-bottom, 0px));
+}
+
+body.has-dock .app-footer {
+  padding-bottom: calc(32px + var(--dock-space) + env(safe-area-inset-bottom, 0px));
+}
+

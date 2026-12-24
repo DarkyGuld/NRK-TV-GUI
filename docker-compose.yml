@@ -1,0 +1,14 @@
+services:
+  nrk-web:
+    build: .
+    container_name: nrk-nedlaster
+    ports:
+      - "${NRK_WEB_PORT:-8765}:8765"
+    environment:
+      NRK_WEB_HOST: 0.0.0.0
+      NRK_WEB_PORT: 8765
+      NRK_WEB_NO_OPEN: 1
+      NRK_WEB_OUTDIR: /downloads
+    volumes:
+      - ./downloads:/downloads
+    restart: unless-stopped

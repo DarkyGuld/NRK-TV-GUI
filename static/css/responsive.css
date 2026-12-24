@@ -1,0 +1,460 @@
+/* --------------------------------------------------------------------------
+   Responsivt for streaming-flaten
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 1180px) {
+  .shelf-card {
+    --card-w: 280px;
+  }
+
+  .sk-shelf-card {
+    width: 280px;
+  }
+}
+
+@media (max-width: 900px) {
+  .sk-category-card {
+    width: 170px;
+  }
+
+  .category-tile {
+    width: 170px;
+  }
+
+  .hero-billboard .hero-content {
+    padding: 28px 28px 26px;
+  }
+
+  .hero-copy {
+    max-width: min(72%, 640px);
+  }
+}
+
+@media (max-width: 760px) {
+  .home-view,
+  .category-view {
+    gap: 24px;
+  }
+
+  .hero-slide {
+    min-height: 430px;
+  }
+
+  .hero-billboard .hero-content {
+    padding: 22px 20px 20px;
+  }
+
+  .hero-copy {
+    max-width: 100%;
+    gap: 8px;
+  }
+
+  .hero-billboard .hero-title {
+    max-width: 100%;
+    font-size: clamp(1.9rem, 8vw, 2.6rem);
+  }
+
+  .hero-billboard .hero-desc {
+    font-size: 14px;
+    -webkit-line-clamp: 3;
+  }
+
+  .hero-controls {
+    top: 12px;
+    right: 12px;
+    padding: 3px 4px;
+  }
+
+  .hero-dot {
+    width: 20px;
+    height: 32px;
+  }
+
+  .hero-arrow {
+    width: 32px;
+    height: 32px;
+  }
+
+  .hero-billboard .btn {
+    min-height: 42px;
+    padding: 8px 14px;
+    font-size: 14px;
+  }
+
+  .shelf-head {
+    margin-bottom: 10px;
+  }
+
+  .shelf-title {
+    font-size: 20px;
+  }
+
+  .shelf-arrows {
+    display: none;
+  }
+
+  .shelf-card {
+    --card-w: 236px;
+  }
+
+  .sk-shelf-card {
+    width: 236px;
+  }
+
+  .category-tile {
+    width: 160px;
+  }
+
+  .sk-category-card {
+    width: 160px;
+  }
+
+  .rail--top {
+    gap: 14px;
+  }
+
+  .shelf-card.is-ranked .rank {
+    font-size: 54px;
+    -webkit-text-stroke-width: 1.5px;
+  }
+
+  .recs-section {
+    margin-top: 24px;
+  }
+
+  .detail-hero {
+    min-height: 300px;
+  }
+
+  .episode-row {
+    gap: 2px;
+    padding-right: 6px;
+  }
+
+  .episode-hit {
+    gap: 10px;
+    padding: 9px 2px 9px 12px;
+  }
+
+  .episode-play {
+    width: 34px;
+    height: 34px;
+  }
+
+  .hero-skeleton {
+    min-height: 430px;
+    aspect-ratio: auto;
+  }
+
+  .sk-page-title {
+    height: 28px;
+  }
+
+  .player-overlay {
+    padding: 8px;
+  }
+
+  .player-dialog {
+    max-height: calc(100dvh - 16px);
+    gap: 9px;
+    padding: 10px;
+    border-radius: var(--r-panel);
+  }
+
+  .player-title {
+    font-size: 18px;
+  }
+
+  .player-stage {
+    border-radius: var(--r-card);
+  }
+
+  .player-stage.has-message {
+    aspect-ratio: auto;
+    min-height: 330px;
+  }
+
+  .player-message {
+    padding: 16px 14px;
+    gap: 6px;
+  }
+
+  .player-message h3 {
+    font-size: 18px;
+  }
+
+  .player-message p {
+    font-size: 13px;
+  }
+
+  .player-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .player-actions .btn {
+    flex: 1 1 auto;
+  }
+
+  .player-bar {
+    padding-bottom: 2px;
+  }
+
+  body.has-dock {
+    --dock-space: 128px;
+  }
+
+  .toasts {
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+
+  body.has-dock .toasts {
+    bottom: calc(12px + var(--dock-space) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .mini-dock {
+    left: 12px;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+  }
+
+  body.has-dock .selection-bar {
+    bottom: calc(10px + var(--dock-space) + env(safe-area-inset-bottom, 0px));
+  }
+
+  body.has-dock .app-footer {
+    padding-bottom: calc(28px + var(--dock-space) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-width: 520px) {
+  .hero-slide {
+    min-height: 420px;
+  }
+
+  .hero-billboard .hero-content {
+    padding: 20px 16px 18px;
+  }
+
+  .hero-billboard .hero-actions {
+    gap: 8px;
+  }
+
+  .hero-billboard .btn {
+    flex: 1 1 auto;
+  }
+
+  .shelf-card {
+    --card-w: 224px;
+  }
+
+  .sk-shelf-card {
+    width: 224px;
+  }
+
+  .skeleton-rail,
+  .recs-skeleton {
+    gap: 12px;
+  }
+
+  .rail {
+    gap: 12px;
+  }
+
+  .page-title {
+    font-size: 28px;
+  }
+
+  .sk-page-title {
+    height: 26px;
+  }
+
+  .download-drawer .drawer-head {
+    padding: 15px 12px 12px 16px;
+  }
+
+  .drawer-head-actions {
+    gap: 4px;
+  }
+
+  .download-drawer .drawer-scroll {
+    padding: 12px 12px 0;
+  }
+
+  .drawer-content {
+    gap: 12px;
+  }
+
+  .download-drawer .queue-list {
+    padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .download-drawer .job-card {
+    padding: 15px 14px 18px;
+  }
+
+  .download-drawer .queue-head {
+    padding: 13px 14px 10px;
+  }
+
+  .download-drawer .queue-offline {
+    margin: 0 14px 12px;
+  }
+
+  .drawer-title {
+    font-size: 20px;
+  }
+
+  .episode-hit {
+    padding-left: 10px;
+    gap: 9px;
+  }
+
+  .episode-num {
+    width: 32px;
+    height: 32px;
+    font-size: 12.5px;
+  }
+
+  .episode-title {
+    font-size: 14.5px;
+  }
+
+  .episode-duration {
+    font-size: 12px;
+    padding: 3px 7px;
+  }
+
+  .episode-play {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+@media (max-width: 380px) {
+  .shelf-card {
+    --card-w: 208px;
+  }
+
+  .sk-shelf-card {
+    width: 208px;
+  }
+
+  .category-tile,
+  .sk-category-card {
+    width: 146px;
+  }
+
+  .shelf-card.is-ranked .rank {
+    font-size: 46px;
+  }
+
+  body.has-dock {
+    --dock-space: 122px;
+  }
+
+  .drawer-head-actions .text-btn {
+    padding: 0 6px;
+    font-size: 12px;
+  }
+
+  .topbar-search #searchInput {
+    font-size: 16px;
+  }
+
+  .episode-hit {
+    gap: 7px;
+    padding-left: 8px;
+  }
+
+  .episode-num {
+    width: 28px;
+    height: 28px;
+    font-size: 12px;
+  }
+
+  .episode-play {
+    width: 30px;
+    height: 30px;
+  }
+
+  .episode-sub {
+    -webkit-line-clamp: 1;
+  }
+}
+
+/* Berøringsflater for nye kontroller */
+@media (pointer: coarse) {
+  .topnav-link,
+  .downloads-btn,
+  .shelf-play,
+  .hero-arrow,
+  .episode-play,
+  .player-close,
+  .drawer-close {
+    min-height: 44px;
+  }
+
+  .shelf-play {
+    width: 40px;
+    height: 40px;
+  }
+
+  .hero-arrow,
+  .player-close,
+  .drawer-close {
+    width: 44px;
+    height: 44px;
+  }
+
+  .episode-play {
+    width: 40px;
+    height: 40px;
+  }
+
+  .search-lead {
+    width: 38px;
+    height: 38px;
+  }
+
+  .topbar-search .search-field {
+    height: 44px;
+  }
+}
+
+/* Redusert bevegelse: nye flater */
+@media (prefers-reduced-motion: reduce) {
+  .hero-slide,
+  .hero-slide.is-active {
+    transition: none !important;
+  }
+
+  .hero-dot::before,
+  .hero-controls,
+  .download-drawer,
+  .player-dialog,
+  .overlay-backdrop,
+  .mini-dock,
+  .dock-fill,
+  .episode-play,
+  .shelf-play,
+  .category-tile,
+  .shelf-hit {
+    transition-duration: 0.01ms !important;
+  }
+
+  .shelf-card:hover .shelf-hit,
+  .category-tile:hover,
+  .dock-fill.is-indeterminate {
+    transform: none !important;
+  }
+
+  .progress-fill.is-indeterminate,
+  .dock-fill.is-indeterminate {
+    width: 100%;
+    opacity: 0.4;
+    animation: none !important;
+    transform: none;
+  }
+}

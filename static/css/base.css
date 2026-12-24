@@ -1,0 +1,314 @@
+/* ==========================================================================
+   NRK Nedlaster – mørkt mediegrensesnitt
+   Design tokens, komponentstiler og interaksjonsmønstre er tilpasset fra
+   HolyArrs (https://github.com/HolyArrs/HolyArrs), lisensiert under AGPL-3.0.
+   Kun mørkt tema og komponentene NRK Nedlaster faktisk bruker er tatt med.
+   Spilleren bruker Video.js v10 (Apache-2.0) med standardutseende,
+   selvhostet i /static/vendor/videojs/.
+   ========================================================================== */
+
+:root {
+  /* Typography – system/Geist-like stack, no external font files. */
+  --font-display: 'Geist Variable', 'Geist', -apple-system, BlinkMacSystemFont, 'SF Pro Display', ui-sans-serif, system-ui, sans-serif;
+  --font-ui: 'Geist Variable', 'Geist', -apple-system, BlinkMacSystemFont, 'SF Pro Text', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+  --font-mono: var(--font-ui); /* HolyArrs: no monospace face anywhere */
+  --font-features: 'ss01' 0, 'cv11' 0;
+  --tracking-body: -0.006em;
+
+  --t-large-title: 700 34px / 1.12 var(--font-display);
+  --t-large-title-track: -0.022em;
+  --t-title1: 700 28px / 1.15 var(--font-display);
+  --t-title1-track: -0.02em;
+  --t-title2: 700 22px / 1.2 var(--font-display);
+  --t-title2-track: -0.018em;
+  --t-title3: 600 19px / 1.25 var(--font-display);
+  --t-title3-track: -0.014em;
+  --t-headline: 600 16px / 1.35 var(--font-ui);
+  --t-body: 400 15px / 1.5 var(--font-ui);
+  --t-callout: 400 14px / 1.4 var(--font-ui);
+  --t-subhead: 500 13px / 1.35 var(--font-ui);
+  --t-footnote: 500 12px / 1.3 var(--font-ui);
+  --t-caption: 600 11px / 1.25 var(--font-ui);
+
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 15px;
+  --text-md: 16px;
+  --text-xl: 22px;
+  --text-2xl: 28px;
+  --text-3xl: 34px;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* Dark palette – exact HolyArrs dark tokens. */
+  --bg: #0b0b0c;
+  --sidebar-bg: rgb(22 22 24 / 86%);
+  --surface-1: #161618;
+  --surface-2: #1e1e21;
+  --surface-3: #2a2a2e;
+  --line: rgb(255 255 255 / 9%);
+  --line-strong: rgb(255 255 255 / 18%);
+  --text: #f5f5f7;
+  --text-muted: #a1a1a6;
+  --text-faint: #7c7c80;
+  --accent: #ff453a;
+  --accent-soft: rgb(255 69 58 / 16%);
+  --accent-fill: #d42d24;
+  --accent-fill-hover: #c42a21;
+  --text-on-red: #ffffff;
+  --ok-fill: #1f7a35;
+  --ok-fill-hover: #1a6e2e;
+  --ok: #2d8449;
+  --ok-text: #55b074;
+  --wait: #ffb340;
+  --wait-text: var(--wait);
+  --fail: #ff6961;
+  --fail-text: var(--fail);
+  --info: #409cff;
+  --info-text: var(--info);
+  --seg-thumb: #5a5a5f;
+
+  /* On-artwork controls and scrims. */
+  --on-art: #fff;
+  --on-art-ink: #111;
+  --on-art-soft: rgb(255 255 255 / 90%);
+  --on-art-muted: rgb(255 255 255 / 84%);
+  --on-art-fill: rgb(255 255 255 / 16%);
+  --on-art-fill-hover: rgb(255 255 255 / 28%);
+  --on-art-ring: rgb(255 255 255 / 22%);
+  --on-art-scrim: rgb(0 0 0 / 86%);
+  --on-art-scrim-mid: rgb(0 0 0 / 55%);
+
+  --shade: #000;
+  --ring-dark: 0 0 0 1px var(--line);
+  --shadow-card: 0 1px 2px color-mix(in srgb, var(--shade) 30%, transparent), 0 4px 12px color-mix(in srgb, var(--shade) 28%, transparent), var(--ring-dark);
+  --shadow-lift: 0 2px 4px color-mix(in srgb, var(--shade) 34%, transparent), 0 12px 28px color-mix(in srgb, var(--shade) 44%, transparent), var(--ring-dark);
+  --shadow-modal: 0 24px 64px color-mix(in srgb, var(--shade) 56%, transparent), var(--ring-dark);
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px color-mix(in srgb, var(--text, #fff) 35%, transparent);
+  --disabled-opacity: 0.55;
+  --sk-base: color-mix(in oklab, var(--surface-2), var(--accent) 3%);
+  --sk-hi: color-mix(in oklab, var(--surface-2), var(--accent) 8%);
+
+  /* Shape. */
+  --radius-scale: 1;
+  --r-sm: 6px;
+  --r-btn: 10px;
+  --r-card: 12px;
+  --r-panel: 16px;
+  --r-modal: 20px;
+  --r-pill: 999px;
+  --border-w: 1px;
+
+  /* Layout and spacing. */
+  --tap: 44px;
+  --topbar: 65px;
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --gutter: clamp(16px, 3vw, 40px);
+
+  /* Motion. Only transform and opacity travel; colours change on hover. */
+  --dur-instant: 90ms;
+  --dur-fast: 150ms;
+  --dur: 240ms;
+  --dur-slow: 360ms;
+  --dur-page: 300ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-spring: var(--ease-out);
+  --stagger: 30ms;
+  --lift: -3px;
+  --press: 0.97;
+  --press-round: 0.92;
+  --press-card: 0.98;
+  --rise: 8px;
+
+  /* Aliases used by the app stylesheet. */
+  --bars: var(--sidebar-bg);
+  --header-h: var(--topbar);
+  --font: var(--font-ui);
+  --shadow-pop: var(--shadow-modal);
+  --ease: var(--ease-out);
+  --t-fast: var(--dur-fast);
+  --t-med: var(--dur);
+  --t-slow: var(--dur-slow);
+  --radius-xs: var(--r-sm);
+  --radius-btn: var(--r-btn);
+  --radius-card: var(--r-card);
+  --radius-panel: var(--r-panel);
+  --radius-pill: var(--r-pill);
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --ease-spring: linear(0, 0.06 2%, 0.24 5%, 0.53 9.5%, 0.8 14%, 0.97 19%, 1.04 24%, 1.06 28%, 1.05 33%, 1.02 40%, 1 48%, 0.995 58%, 1);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  background: var(--bg);
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--topbar) + 8px);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: -0.006em;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: var(--font-features);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+h1, h2, h3, h4, p, ul, ol {
+  margin-top: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+img,
+svg {
+  display: block;
+}
+
+a {
+  color: var(--accent);
+}
+
+::selection {
+  background: rgba(255, 69, 58, 0.32);
+  color: #fff;
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
+/* Headings and regions focused by script never show a ring. */
+:where([tabindex='-1']):focus {
+  outline: none;
+  box-shadow: none;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 99px;
+}
+
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.skip-link {
+  position: fixed;
+  top: 10px;
+  left: 12px;
+  z-index: 200;
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: var(--accent-fill);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-160%);
+  transition: transform var(--t-fast) var(--ease);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+  box-shadow: var(--focus-ring);
+}
+
+/* Usynlig utvidelse av treffområdet til minst 44 x 44 px på små kontroller. */
+.btn::after,
+.icon-btn::after,
+.chip-btn::after,
+.back-btn::after,
+.search-kbd::after,
+.search-clear::after,
+.search-submit::after,
+.filter-clear::after,
+.text-btn::after,
+.toast-close::after,
+.switch::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 100%;
+  height: 100%;
+  min-width: 44px;
+  min-height: 44px;
+  transform: translate(-50%, -50%);
+}
+

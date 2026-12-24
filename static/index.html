@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="nb-NO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0b0c">
+  <meta name="description" content="NRK Nedlaster – se og last ned programmer og serier fra NRK TV lokalt.">
+  <title>NRK Nedlaster</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="stylesheet" href="/static/vendor/videojs/global.css">
+  <link rel="stylesheet" href="/static/css/base.css">
+  <link rel="stylesheet" href="/static/css/layout.css">
+  <link rel="stylesheet" href="/static/css/detail.css">
+  <link rel="stylesheet" href="/static/css/downloads.css">
+  <link rel="stylesheet" href="/static/css/states.css">
+  <link rel="stylesheet" href="/static/css/streaming.css">
+  <link rel="stylesheet" href="/static/css/live.css">
+  <link rel="stylesheet" href="/static/css/overlays.css">
+  <link rel="stylesheet" href="/static/css/player.css">
+  <link rel="stylesheet" href="/static/css/responsive.css">
+  <link rel="stylesheet" href="/static/css/cast.css">
+  <script type="module" src="/static/vendor/videojs/locales/nb.js"></script>
+  <script type="module" src="/static/vendor/videojs/video.js"></script>
+  <script type="module" src="/static/vendor/videojs/media/hlsjs-video.js"></script>
+  <script type="module" src="/static/vendor/videojs/extensions/google-cast.js"></script>
+  <script type="module" src="/static/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Hopp til innhold</a>
+
+  <header class="app-header" id="appHeader">
+    <div class="header-inner">
+      <a class="brand" id="brandHome" href="/" aria-label="NRK Nedlaster – forsiden">
+        <svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
+          <rect width="28" height="28" rx="7" fill="#ff453a"/>
+          <path d="M14 6.4v9.4m0 0-3.7-3.7M14 15.8l3.7-3.7" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M8 21.4h12" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+        <span class="brand-name">NRK Nedlaster</span>
+      </a>
+
+      <nav class="topnav" aria-label="Hovednavigasjon">
+        <button type="button" class="topnav-link" id="navHome" data-nav="home" aria-current="page">Forside</button>
+        <button type="button" class="topnav-link" id="navCategories" data-nav="categories">Kategorier</button>
+        <button type="button" class="topnav-link" id="navLive" data-nav="live">Direkte</button>
+      </nav>
+
+      <form class="search-form topbar-search" id="searchForm" role="search" novalidate autocomplete="off">
+        <label class="sr-only" for="searchInput">Søk etter serier, programmer eller episoder, eller lim inn en NRK-lenke</label>
+        <div class="search-field">
+          <button type="submit" class="search-lead" id="searchSubmit" aria-label="Søk" title="Søk">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></svg>
+          </button>
+          <input id="searchInput" name="q" type="search" placeholder="Søk eller lim inn lenke" aria-controls="view" aria-keyshortcuts="/ Control+K Meta+K" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+          <button type="button" class="search-kbd" id="searchKbd" aria-label="Fokuser søkefeltet (hurtigtast / eller Ctrl+K)" title="Trykk / eller Ctrl+K for å søke">/</button>
+          <button type="button" class="search-clear" id="searchClear" aria-label="Tøm søket og gå til forsiden" title="Tøm søket" hidden>
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
+      </form>
+
+      <button type="button" class="downloads-btn" id="downloadsBtn" aria-haspopup="dialog" aria-controls="drawerOverlay" aria-expanded="false" aria-label="Åpne nedlastinger">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>
+        <span class="downloads-label">Nedlastinger</span>
+        <span class="downloads-count" id="downloadsCount" hidden>0</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="app-main" id="main" tabindex="-1">
+    <div class="view" id="view" tabindex="-1"></div>
+  </main>
+
+  <footer class="app-footer" id="appFooter">
+    <p class="footer-note">Til personlig bruk. NRK-innhold tilhører NRK.</p>
+    <div class="footer-meta">
+      <div class="status-chip is-loading" id="healthChip" role="status" aria-live="polite">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span class="chip-text" id="healthText">Sjekker tjenesten …</span>
+      </div>
+      <span id="footerVersion">Kjører lokalt på denne maskinen</span>
+    </div>
+  </footer>
+
+  <!-- Persisterende mini-dock for aktiv nedlasting når køen er lukket. -->
+  <button type="button" class="mini-dock" id="miniDock" hidden aria-label="Åpne nedlastinger">
+    <span class="dock-top">
+      <span class="dock-status"><span class="dock-dot" aria-hidden="true"></span><span id="dockStatusText">Laster ned</span></span>
+      <span class="dock-more"><span id="dockMoreText">Åpne</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </span>
+    <span class="dock-title" id="dockTitle"></span>
+    <span class="dock-meta">
+      <span class="dock-rate" id="dockRate"></span>
+      <span class="dock-percent" id="dockPercent"></span>
+    </span>
+    <span class="dock-track"><span class="dock-fill" id="dockFill"></span></span>
+  </button>
+
+  <!-- Nedlastingsskuff: valg + full kø. -->
+  <div class="overlay drawer-overlay" id="drawerOverlay" hidden>
+    <div class="overlay-backdrop" data-close-drawer></div>
+    <aside class="download-drawer" id="downloadDrawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" tabindex="-1">
+      <header class="drawer-head">
+        <div class="drawer-head-copy">
+          <h2 class="drawer-title" id="drawerTitle">
+            <span class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>
+            </span>
+            Nedlastinger
+          </h2>
+          <p class="queue-summary" id="queueSummary" role="status" aria-live="polite">Henter kø …</p>
+        </div>
+        <div class="drawer-head-actions">
+          <button type="button" class="text-btn" id="clearDoneBtn" data-focus-key="clear" hidden>Fjern avsluttede</button>
+          <button type="button" class="icon-btn drawer-close" id="drawerClose" aria-label="Lukk nedlastinger" title="Lukk">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="drawer-scroll" id="drawerScroll">
+        <div class="drawer-content">
+          <section class="side-card options-card" aria-labelledby="optionsHeading">
+            <header class="card-head">
+              <h2 class="card-title" id="optionsHeading">
+                <span class="card-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M4 12h2M10 12h10"/><circle cx="15" cy="7" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg>
+                </span>
+                Nedlastingsvalg
+              </h2>
+              <span class="autosave-hint">Gjelder nye nedlastinger</span>
+            </header>
+
+            <div class="options-body">
+              <div class="field">
+                <label class="field-label" for="outdirInput">Lagringsmappe</label>
+                <div class="input-wrap">
+                  <span class="input-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V7.5Z"/></svg>
+                  </span>
+                  <input class="text-input" id="outdirInput" type="text" placeholder="Henter standardmappe …" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="outdirHelp">
+                </div>
+                <p class="field-help" id="outdirHelp">~ erstattes med hjemmemappen din.</p>
+              </div>
+
+              <div class="field" role="radiogroup" aria-labelledby="qualityLabel">
+                <span class="field-label" id="qualityLabel">Kvalitet</span>
+                <div class="quality-grid" id="qualityGrid">
+                  <span class="quality-thumb" aria-hidden="true"></span>
+                  <label class="q-tile">
+                    <input type="radio" name="quality" value="best" checked>
+                    <span class="q-box"><span class="q-name">Beste kvalitet</span><span class="q-note">Auto</span></span>
+                  </label>
+                  <label class="q-tile">
+                    <input type="radio" name="quality" value="1080">
+                    <span class="q-box"><span class="q-name">1080p</span><span class="q-note">Full HD</span></span>
+                  </label>
+                  <label class="q-tile">
+                    <input type="radio" name="quality" value="720">
+                    <span class="q-box"><span class="q-name">720p</span><span class="q-note">HD</span></span>
+                  </label>
+                  <label class="q-tile">
+                    <input type="radio" name="quality" value="540">
+                    <span class="q-box"><span class="q-name">540p</span><span class="q-note">SD</span></span>
+                  </label>
+                  <label class="q-tile">
+                    <input type="radio" name="quality" value="360">
+                    <span class="q-box"><span class="q-name">360p</span><span class="q-note">Liten</span></span>
+                  </label>
+                  <label class="q-tile">
+                    <input type="radio" name="quality" value="audio">
+                    <span class="q-box"><span class="q-name">Kun lyd</span><span class="q-note">MP3</span></span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="field" role="radiogroup" aria-labelledby="concurrencyLabel" aria-describedby="concurrencyHelp">
+                <span class="field-label" id="concurrencyLabel">Samtidige nedlastinger</span>
+                <div class="quality-grid concurrency-grid" id="concurrencyGrid">
+                  <span class="quality-thumb" aria-hidden="true"></span>
+                  <label class="q-tile">
+                    <input type="radio" name="concurrency" value="1" checked>
+                    <span class="q-box"><span class="q-name">1</span><span class="q-note">Én om gangen</span></span>
+                  </label>
+                  <label class="q-tile">
+                    <input type="radio" name="concurrency" value="2">
+                    <span class="q-box"><span class="q-name">2</span><span class="q-note">To samtidig</span></span>
+                  </label>
+                  <label class="q-tile">
+                    <input type="radio" name="concurrency" value="3">
+                    <span class="q-box"><span class="q-name">3</span><span class="q-note">Raskest kø</span></span>
+                  </label>
+                </div>
+                <p class="field-help" id="concurrencyHelp">1 = én om gangen, 3 = raskest kø.</p>
+              </div>
+
+              <div class="setting-list">
+                <div class="setting-row" id="subsRow">
+                  <div class="setting-copy">
+                    <label class="setting-name" for="subsInput">Undertekster</label>
+                    <span class="setting-note" id="subsNote">Lagrer .srt og brenner inn i video</span>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="subsInput" role="switch" aria-describedby="subsNote" checked>
+                    <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+                  </label>
+                </div>
+                <div class="setting-row" id="metadataRow">
+                  <div class="setting-copy">
+                    <label class="setting-name" for="metadataInput">Metadata</label>
+                    <span class="setting-note" id="metadataNote">Tittel og beskrivelse lagres i filen</span>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="metadataInput" aria-describedby="metadataNote" checked>
+                    <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <footer class="card-foot">
+              <button type="button" class="text-btn" id="resetOptions">Tilbakestill</button>
+              <span class="foot-note">Valgene lagres automatisk</span>
+            </footer>
+          </section>
+
+          <section class="side-card queue-card" id="queueCard" aria-labelledby="queueHeading">
+            <header class="card-head queue-head">
+              <div class="queue-title-block">
+                <div class="queue-title-row">
+                  <h2 class="card-title" id="queueHeading" tabindex="-1">
+                    <span class="card-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h2M9 6h11M4 12h2M11 12h9M4 18h2M9 18h11"/></svg>
+                    </span>
+                    Kø
+                  </h2>
+                  <span class="count-pill" id="queueCount" aria-label="0 aktive jobber">0</span>
+                </div>
+              </div>
+            </header>
+
+            <div class="queue-offline" id="queueOffline" role="status" aria-live="polite" hidden>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8.5v5M12 16.8h.01"/><path d="M10.2 4.8 2.9 17.4A2 2 0 0 0 4.6 20.4h14.8a2 2 0 0 0 1.7-3L13.8 4.8a2 2 0 0 0-3.6 0Z"/></svg>
+              <span class="queue-offline-text" id="queueOfflineText">Får ikke kontakt med tjenesten. Prøver igjen automatisk.</span>
+              <button type="button" class="text-btn" id="queueRetry" data-focus-key="queue-retry">Prøv nå</button>
+            </div>
+
+            <div class="queue-list" id="queueList"></div>
+          </section>
+
+          <p class="drawer-foot-note">Køen oppdateres automatisk mens nedlastinger pågår.</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Spiller-modal (Video.js med HLS og tekst fra HLS-manifestet). -->
+  <div class="overlay player-overlay" id="playerOverlay" hidden>
+    <div class="overlay-backdrop player-backdrop" data-close-player></div>
+    <section class="player-dialog" id="playerDialog" role="dialog" aria-modal="true" aria-labelledby="playerTitle" tabindex="-1">
+      <header class="player-head">
+        <div class="player-titles">
+          <span class="player-kicker" id="playerKicker">Avspilling</span>
+          <h2 class="player-title" id="playerTitle"></h2>
+        </div>
+        <button type="button" class="icon-btn player-close" id="playerClose" aria-label="Lukk spilleren" title="Lukk">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+
+      <div class="player-stage" id="playerStage">
+        <div class="player-mount" id="playerMount"></div>
+        <div class="player-loading" id="playerLoading" hidden>
+          <span class="spinner spinner--lg" aria-hidden="true"></span>
+          <span id="playerLoadingText">Laster avspilling …</span>
+        </div>
+        <div class="player-message" id="playerMessage" hidden>
+          <div class="player-message-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5 21 19.5H3L12 4.5Z"/><path d="M12 10v4.2M12 17.2h.01"/></svg>
+          </div>
+          <h3 id="playerMessageTitle">Kan ikke spille av</h3>
+          <p id="playerMessageText"></p>
+          <div class="player-message-actions">
+            <button type="button" class="btn btn-primary" id="playerRetryBtn">Prøv igjen</button>
+            <a class="btn btn-ghost" id="playerErrorLink" target="_blank" rel="noopener noreferrer" hidden>Åpne på nrk.no</a>
+          </div>
+        </div>
+      </div>
+
+      <footer class="player-bar">
+        <div class="player-meta" id="playerMeta"></div>
+        <div class="player-actions">
+          <button type="button" class="btn btn-ghost cast-now-btn" id="playerCastNowBtn" hidden></button>
+          <a class="btn btn-ghost" id="playerNrkLink" target="_blank" rel="noopener noreferrer" hidden>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-8.5 8.5M10 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>
+            <span>Åpne på nrk.no</span>
+          </a>
+          <button type="button" class="btn btn-primary" id="playerQueueBtn" hidden></button>
+        </div>
+      </footer>
+    </section>
+  </div>
+
+  <!-- Persisterende cast-kontrollbar med egen cast-kø. -->
+  <div class="cast-bar" id="castBar" hidden>
+    <div class="cast-queue-panel" id="castQueuePanel" role="region" aria-labelledby="castQueueTitle" hidden>
+      <header class="cast-queue-head">
+        <div class="cast-queue-title-wrap">
+          <span class="cast-queue-title-icon" data-cast-icon="listPlus" aria-hidden="true"></span>
+          <h2 class="cast-queue-title" id="castQueueTitle">Cast-kø</h2>
+          <span class="cast-queue-hint" id="castQueueHint">Spiller av neste automatisk</span>
+        </div>
+        <button type="button" class="icon-btn cast-queue-close" id="castQueueClose" aria-label="Lukk cast-kø" title="Lukk">
+          <span class="cast-btn-icon" data-cast-icon="x"></span>
+        </button>
+      </header>
+      <ul class="cast-queue-list" id="castQueueList" aria-live="polite"></ul>
+    </div>
+
+    <div class="cast-bar-inner">
+      <div class="cast-info">
+        <button type="button" class="cast-poster" id="castPosterBtn" disabled aria-label="Caster">
+          <img id="castPosterImg" alt="" referrerpolicy="no-referrer" hidden>
+          <span class="cast-poster-fallback" data-cast-icon="cast" aria-hidden="true"></span>
+        </button>
+        <div class="cast-copy">
+          <div class="cast-kicker-row">
+            <span class="cast-kicker">
+              <span class="cast-kicker-icon" data-cast-icon="cast" aria-hidden="true"></span>
+              <span class="cast-kicker-text">Caster til <span id="castDevice">TV</span></span>
+            </span>
+            <span class="cast-live-chip" id="castLiveChip" hidden>DIREKTE</span>
+          </div>
+          <button type="button" class="cast-title" id="castTitle" disabled>Caster …</button>
+          <div class="cast-status" id="castStatus" role="status" aria-live="polite">Kobler til …</div>
+        </div>
+      </div>
+
+      <div class="cast-center" role="group" aria-label="Cast-avspilling">
+        <button type="button" class="cast-btn cast-skip" id="castBackBtn" aria-label="Spol tilbake 10 sekunder" title="Tilbake 10 sekunder">
+          <span class="cast-btn-icon" data-cast-icon="skipBack" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="cast-btn cast-play" id="castPlayBtn" aria-label="Spill av på TV" title="Spill av">
+          <span class="cast-btn-icon" data-cast-icon="play" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="cast-btn cast-skip" id="castForwardBtn" aria-label="Spol frem 10 sekunder" title="Frem 10 sekunder">
+          <span class="cast-btn-icon" data-cast-icon="skipForward" aria-hidden="true"></span>
+        </button>
+      </div>
+
+      <div class="cast-side" role="group" aria-label="Cast-verktøy">
+        <button type="button" class="cast-btn" id="castCaptionBtn" aria-label="Tekst" title="Tekst" hidden>
+          <span class="cast-btn-icon" data-cast-icon="captions" aria-hidden="true"></span>
+          <span class="cast-btn-label" id="castCaptionLabel">Tekst</span>
+        </button>
+        <button type="button" class="cast-btn cast-rate-btn" id="castRateBtn" aria-label="Avspillingshastighet: 1×" title="Bytt avspillingshastighet">
+          <span class="cast-rate-label" id="castRateLabel">1×</span>
+        </button>
+        <button type="button" class="cast-btn" id="castMuteBtn" aria-label="Demp lyd" title="Demp lyd">
+          <span class="cast-btn-icon" data-cast-icon="mute" aria-hidden="true"></span>
+        </button>
+        <input type="range" class="cast-range cast-volume" id="castVolume" min="0" max="1" step="0.05" value="1" aria-label="Volum på TV">
+        <button type="button" class="cast-btn" id="castDownloadBtn" aria-label="Last ned gjeldende" title="Last ned gjeldende" hidden>
+          <span class="cast-btn-icon" data-cast-icon="download" aria-hidden="true"></span>
+          <span class="cast-btn-label">Last ned</span>
+        </button>
+        <button type="button" class="cast-btn cast-queue-toggle" id="castQueueToggleBtn" aria-controls="castQueuePanel" aria-expanded="false" aria-label="Åpne cast-kø" title="Cast-kø">
+          <span class="cast-btn-icon" data-cast-icon="listPlus" aria-hidden="true"></span>
+          <span class="cast-btn-label">Cast-kø</span>
+          <span class="cast-queue-count" id="castQueueCount" hidden>0</span>
+        </button>
+        <button type="button" class="cast-btn" id="castStopBtn" aria-label="Stopp casting" title="Stopp casting">
+          <span class="cast-btn-icon" data-cast-icon="stop" aria-hidden="true"></span>
+          <span class="cast-btn-label">Stopp</span>
+        </button>
+      </div>
+
+      <div class="cast-progress" id="castProgress">
+        <span class="cast-time" id="castCurrentTime">0:00</span>
+        <input type="range" class="cast-range cast-seek" id="castSeek" min="0" max="100" step="1" value="0" aria-label="Posisjon i cast">
+        <span class="cast-time" id="castDuration">0:00</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+  <div class="live-region sr-only" id="liveRegion" aria-live="polite" aria-atomic="true"></div>
+  <noscript>
+    <div class="noscript">NRK Nedlaster trenger JavaScript for å vise innhold, spille av og legge nedlastinger i kø.</div>
+  </noscript>
+</body>
+</html>
