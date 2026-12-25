@@ -60,11 +60,16 @@
         </div>
       </form>
 
-      <button type="button" class="downloads-btn" id="downloadsBtn" aria-haspopup="dialog" aria-controls="drawerOverlay" aria-expanded="false" aria-label="Åpne nedlastinger">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>
-        <span class="downloads-label">Nedlastinger</span>
-        <span class="downloads-count" id="downloadsCount" hidden>0</span>
-      </button>
+      <div class="header-actions">
+        <button type="button" class="header-icon-btn" id="settingsBtn" aria-haspopup="dialog" aria-controls="settingsOverlay" aria-expanded="false" aria-label="Åpne innstillinger" title="Innstillinger">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15.1 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1.0Z"/></svg>
+        </button>
+        <button type="button" class="downloads-btn" id="downloadsBtn" aria-haspopup="dialog" aria-controls="drawerOverlay" aria-expanded="false" aria-label="Åpne nedlastinger">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>
+          <span class="downloads-label">Nedlastinger</span>
+          <span class="downloads-count" id="downloadsCount" hidden>0</span>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -97,7 +102,7 @@
     <span class="dock-track"><span class="dock-fill" id="dockFill"></span></span>
   </button>
 
-  <!-- Nedlastingsskuff: valg + full kø. -->
+  <!-- Nedlastingsskuff: full kø. -->
   <div class="overlay drawer-overlay" id="drawerOverlay" hidden>
     <div class="overlay-backdrop" data-close-drawer></div>
     <aside class="download-drawer" id="downloadDrawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" tabindex="-1">
@@ -121,18 +126,70 @@
 
       <div class="drawer-scroll" id="drawerScroll">
         <div class="drawer-content">
-          <section class="side-card options-card" aria-labelledby="optionsHeading">
-            <header class="card-head">
-              <h2 class="card-title" id="optionsHeading">
-                <span class="card-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M4 12h2M10 12h10"/><circle cx="15" cy="7" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg>
-                </span>
-                Nedlastingsvalg
-              </h2>
-              <span class="autosave-hint">Gjelder nye nedlastinger</span>
+          <section class="side-card queue-card" id="queueCard" aria-labelledby="queueHeading">
+            <header class="card-head queue-head">
+              <div class="queue-title-block">
+                <div class="queue-title-row">
+                  <h2 class="card-title" id="queueHeading" tabindex="-1">
+                    <span class="card-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h2M9 6h11M4 12h2M11 12h9M4 18h2M9 18h11"/></svg>
+                    </span>
+                    Kø
+                  </h2>
+                  <span class="count-pill" id="queueCount" aria-label="0 aktive jobber">0</span>
+                </div>
+              </div>
             </header>
 
-            <div class="options-body">
+            <div class="queue-offline" id="queueOffline" role="status" aria-live="polite" hidden>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8.5v5M12 16.8h.01"/><path d="M10.2 4.8 2.9 17.4A2 2 0 0 0 4.6 20.4h14.8a2 2 0 0 0 1.7-3L13.8 4.8a2 2 0 0 0-3.6 0Z"/></svg>
+              <span class="queue-offline-text" id="queueOfflineText">Får ikke kontakt med tjenesten. Prøver igjen automatisk.</span>
+              <button type="button" class="text-btn" id="queueRetry" data-focus-key="queue-retry">Prøv nå</button>
+            </div>
+
+            <div class="queue-list" id="queueList"></div>
+          </section>
+
+          <p class="drawer-foot-note">Køen oppdateres automatisk mens nedlastinger pågår.</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Innstillingsskuff: egne, grupperte kort inspirert av HolyArrs SettingsCard. -->
+  <div class="overlay drawer-overlay settings-overlay" id="settingsOverlay" hidden>
+    <div class="overlay-backdrop" data-close-settings></div>
+    <aside class="download-drawer settings-drawer" id="settingsDrawer" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" tabindex="-1">
+      <header class="drawer-head settings-head">
+        <div class="drawer-head-copy">
+          <h2 class="drawer-title" id="settingsTitle">
+            <span class="settings-tile tint-accent" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15.1 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z"/></svg>
+            </span>
+            Innstillinger
+          </h2>
+          <p class="queue-summary">Gjelder nye nedlastinger. Endringer lagres automatisk.</p>
+        </div>
+        <div class="drawer-head-actions">
+          <button type="button" class="icon-btn drawer-close" id="settingsClose" aria-label="Lukk innstillinger" title="Lukk">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="drawer-scroll settings-scroll" id="settingsScroll">
+        <div class="drawer-content settings-content">
+          <section class="settings-card" aria-labelledby="storageHeading">
+            <header class="settings-card-head">
+              <span class="settings-tile tint-blue" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V7.5Z"/></svg>
+              </span>
+              <div class="settings-card-copy">
+                <h3 class="settings-card-title" id="storageHeading">Lagring</h3>
+                <p class="settings-card-desc">Hvor ferdige filer havner.</p>
+              </div>
+            </header>
+            <div class="settings-card-body">
               <div class="field">
                 <label class="field-label" for="outdirInput">Lagringsmappe</label>
                 <div class="input-wrap">
@@ -143,7 +200,20 @@
                 </div>
                 <p class="field-help" id="outdirHelp">~ erstattes med hjemmemappen din.</p>
               </div>
+            </div>
+          </section>
 
+          <section class="settings-card" aria-labelledby="downloadHeading">
+            <header class="settings-card-head">
+              <span class="settings-tile tint-accent" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>
+              </span>
+              <div class="settings-card-copy">
+                <h3 class="settings-card-title" id="downloadHeading">Nedlasting</h3>
+                <p class="settings-card-desc">Kvalitet og hvor mange som lastes ned samtidig.</p>
+              </div>
+            </header>
+            <div class="settings-card-body">
               <div class="field" role="radiogroup" aria-labelledby="qualityLabel">
                 <span class="field-label" id="qualityLabel">Kvalitet</span>
                 <div class="quality-grid" id="qualityGrid">
@@ -175,26 +245,47 @@
                 </div>
               </div>
 
-              <div class="field" role="radiogroup" aria-labelledby="concurrencyLabel" aria-describedby="concurrencyHelp">
-                <span class="field-label" id="concurrencyLabel">Samtidige nedlastinger</span>
-                <div class="quality-grid concurrency-grid" id="concurrencyGrid">
-                  <span class="quality-thumb" aria-hidden="true"></span>
-                  <label class="q-tile">
-                    <input type="radio" name="concurrency" value="1" checked>
-                    <span class="q-box"><span class="q-name">1</span><span class="q-note">Én om gangen</span></span>
-                  </label>
-                  <label class="q-tile">
-                    <input type="radio" name="concurrency" value="2">
-                    <span class="q-box"><span class="q-name">2</span><span class="q-note">To samtidig</span></span>
-                  </label>
-                  <label class="q-tile">
-                    <input type="radio" name="concurrency" value="3">
-                    <span class="q-box"><span class="q-name">3</span><span class="q-note">Raskest kø</span></span>
-                  </label>
+              <details class="settings-advanced" id="concurrencyAdvanced">
+                <summary>
+                  <svg class="chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                  <span>Avansert</span>
+                </summary>
+                <div class="adv-body">
+                  <div class="field" role="radiogroup" aria-labelledby="concurrencyLabel" aria-describedby="concurrencyHelp">
+                    <span class="field-label" id="concurrencyLabel">Samtidige nedlastinger</span>
+                    <div class="quality-grid concurrency-grid" id="concurrencyGrid">
+                      <span class="quality-thumb" aria-hidden="true"></span>
+                      <label class="q-tile">
+                        <input type="radio" name="concurrency" value="1" checked>
+                        <span class="q-box"><span class="q-name">1</span><span class="q-note">Én om gangen</span></span>
+                      </label>
+                      <label class="q-tile">
+                        <input type="radio" name="concurrency" value="2">
+                        <span class="q-box"><span class="q-name">2</span><span class="q-note">To samtidig</span></span>
+                      </label>
+                      <label class="q-tile">
+                        <input type="radio" name="concurrency" value="3">
+                        <span class="q-box"><span class="q-name">3</span><span class="q-note">Raskest kø</span></span>
+                      </label>
+                    </div>
+                    <p class="field-help" id="concurrencyHelp">1 = én om gangen, 3 = raskest kø.</p>
+                  </div>
                 </div>
-                <p class="field-help" id="concurrencyHelp">1 = én om gangen, 3 = raskest kø.</p>
-              </div>
+              </details>
+            </div>
+          </section>
 
+          <section class="settings-card" aria-labelledby="extrasHeading">
+            <header class="settings-card-head">
+              <span class="settings-tile tint-green" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M4 12h2M10 12h10"/><circle cx="15" cy="7" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg>
+              </span>
+              <div class="settings-card-copy">
+                <h3 class="settings-card-title" id="extrasHeading">Tillegg</h3>
+                <p class="settings-card-desc">Undertekster og metadata i filene.</p>
+              </div>
+            </header>
+            <div class="settings-card-body">
               <div class="setting-list">
                 <div class="setting-row" id="subsRow">
                   <div class="setting-copy">
@@ -212,46 +303,22 @@
                     <span class="setting-note" id="metadataNote">Tittel og beskrivelse lagres i filen</span>
                   </div>
                   <label class="switch">
-                    <input type="checkbox" id="metadataInput" aria-describedby="metadataNote" checked>
+                    <input type="checkbox" id="metadataInput" role="switch" aria-describedby="metadataNote" checked>
                     <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
                   </label>
                 </div>
               </div>
             </div>
-
-            <footer class="card-foot">
-              <button type="button" class="text-btn" id="resetOptions">Tilbakestill</button>
-              <span class="foot-note">Valgene lagres automatisk</span>
-            </footer>
           </section>
 
-          <section class="side-card queue-card" id="queueCard" aria-labelledby="queueHeading">
-            <header class="card-head queue-head">
-              <div class="queue-title-block">
-                <div class="queue-title-row">
-                  <h2 class="card-title" id="queueHeading" tabindex="-1">
-                    <span class="card-icon" aria-hidden="true">
-                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h2M9 6h11M4 12h2M11 12h9M4 18h2M9 18h11"/></svg>
-                    </span>
-                    Kø
-                  </h2>
-                  <span class="count-pill" id="queueCount" aria-label="0 aktive jobber">0</span>
-                </div>
-              </div>
-            </header>
-
-            <div class="queue-offline" id="queueOffline" role="status" aria-live="polite" hidden>
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8.5v5M12 16.8h.01"/><path d="M10.2 4.8 2.9 17.4A2 2 0 0 0 4.6 20.4h14.8a2 2 0 0 0 1.7-3L13.8 4.8a2 2 0 0 0-3.6 0Z"/></svg>
-              <span class="queue-offline-text" id="queueOfflineText">Får ikke kontakt med tjenesten. Prøver igjen automatisk.</span>
-              <button type="button" class="text-btn" id="queueRetry" data-focus-key="queue-retry">Prøv nå</button>
-            </div>
-
-            <div class="queue-list" id="queueList"></div>
-          </section>
-
-          <p class="drawer-foot-note">Køen oppdateres automatisk mens nedlastinger pågår.</p>
+          <p class="drawer-foot-note">Innstillingene lagres bare lokalt i denne nettleseren.</p>
         </div>
       </div>
+
+      <footer class="settings-foot">
+        <span class="foot-note">Lagres automatisk</span>
+        <button type="button" class="text-btn" id="resetOptions">Tilbakestill</button>
+      </footer>
     </aside>
   </div>
 

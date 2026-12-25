@@ -38,6 +38,9 @@ NRKs innhold eller varemerker. Se [LEGAL.md](LEGAL.md) for kilder og mer detalje
 
 Skjermbildene er tatt av appens eget grensesnitt med syntetiske plassholdere;
 verken NRKs programbilder, logoer eller virkelige programtitler vises.
+Grensesnittet låner mønstre fra [HolyArrs](https://github.com/HolyArrs/HolyArrs)
+(AGPL-3.0): kanttoning på hyller og grupperte innstillingskort med ikonfliser,
+«Avansert»-seksjon og egne rader for brytere.
 
 ### Forside
 
@@ -46,6 +49,10 @@ verken NRKs programbilder, logoer eller virkelige programtitler vises.
 ### Cast-kontroll og cast-kø
 
 ![Cast-kontrolllinje med sentrert play-knapp og åpen cast-kø](screenshots/cast-ko.png)
+
+### Innstillinger
+
+![Innstillingsskuff med grupperte kort for lagring, nedlasting og tillegg](screenshots/innstillinger.png)
 
 ### Serie og episoder
 
@@ -133,6 +140,9 @@ direkte fra NRKs CDN.
   nederst med play/pause, spol, tekst, hastighet, volum, nedlasting og stopp. Klikk på tittel
   eller bilde i linja for å gå til serien/programmet. «Legg i cast-kø» legger programmer og
   episoder i en egen cast-kø som automatisk spiller av neste innslag når forrige er ferdig.
+- **Innstillinger**: egen innstillingsskuff med grupperte kort for lagring,
+  kvalitet, avansert samtidighet og tillegg. Endringer lagres automatisk lokalt,
+  og åpne «Avansert»-valg huskes.
 - **Cast nå**: egen knapp på forsiden, detaljsider, episode-rader og i spilleren som starter
   casting med en gang – eller bytter TV-innhold direkte hvis en Cast-økt allerede er aktiv.
   «Legg i kø» er fortsatt nedlastingskøen.
@@ -187,7 +197,7 @@ Serveren har et lite JSON-API som frontend bruker:
 
 ## Design
 
-Design tokens og interaksjonsmønstre i `static/style.css` og `static/app.js` er tilpasset fra [HolyArrs](https://github.com/HolyArrs/HolyArrs) (AGPL-3.0): mørke fargetokens, typografi, knappevarianter, statuspiller, segmentkontroll, svitsjer, fremdriftslinje, skjelett-shimmer, fokusring og trykkrespons. HolyArrs-logoen, navigasjonen og alt annet innhold er ikke en del av dette brukergrensesnittet.
+Design tokens og interaksjonsmønstre i `static/css/` og `static/app.js` er tilpasset fra [HolyArrs](https://github.com/HolyArrs/HolyArrs) (AGPL-3.0): mørke fargetokens, typografi, knappevarianter, statuspiller, segmentkontroll, svitsjer, fremdriftslinje, skjelett-shimmer, fokusring og trykkrespons. I tillegg er kanttoning på hyller (edgeFade), grupperte innstillingskort med ikonfliser, «Avansert»-seksjon og bryterrader hentet fra HolyArrs sine SettingsCard-/SettingsTile-/SettingsGroup-mønstre. HolyArrs-logoen, navigasjonen og alt annet innhold er ikke en del av dette brukergrensesnittet.
 
 Avspillingen bruker [Video.js](https://videojs.org/) v10 (Apache-2.0) med
 `<hlsjs-video>`-adapteren for HLS. Video.js 10.10.0, hls.js og Google

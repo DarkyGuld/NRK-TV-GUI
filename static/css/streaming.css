@@ -12,6 +12,7 @@ body.no-scroll {
 /* Topplinje: ekstra treffområder og mobil layout */
 .topnav-link::after,
 .downloads-btn::after,
+.header-icon-btn::after,
 .search-lead::after {
   content: "";
   position: absolute;
@@ -26,6 +27,7 @@ body.no-scroll {
 
 .topnav-link,
 .downloads-btn,
+.header-icon-btn,
 .search-lead {
   position: relative;
 }
@@ -78,9 +80,13 @@ body.no-scroll {
     min-width: 0;
   }
 
-  .downloads-btn {
+  .header-actions {
     grid-area: downloads;
     justify-self: end;
+    gap: 6px;
+  }
+
+  .downloads-btn {
     width: 38px;
     padding: 0;
     justify-content: center;
@@ -537,6 +543,22 @@ body.no-scroll {
   scrollbar-width: none;
   -ms-overflow-style: none;
   outline: none;
+}
+
+/* HolyArrs edgeFade: ton ut kanten på siden som har mer innhold. */
+.rail[data-fade-left] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 28px);
+  mask-image: linear-gradient(to right, transparent, #000 28px);
+}
+
+.rail[data-fade-right] {
+  -webkit-mask-image: linear-gradient(to left, transparent, #000 28px);
+  mask-image: linear-gradient(to left, transparent, #000 28px);
+}
+
+.rail[data-fade-left][data-fade-right] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
 }
 
 .rail::-webkit-scrollbar {

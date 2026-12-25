@@ -53,6 +53,7 @@ import {
 // ------------------------------------------------------------------------
 
 const STORAGE_KEY = 'nrk-nedlaster.options.v1';
+const ADVANCED_STORAGE_KEY = 'nrk-tv-gui.settings.advanced.v1';
 const FALLBACK_OUTDIR = '~/Downloads/NRK';
 const SEARCH_DEBOUNCE_MS = 350;
 const POLL_ACTIVE_MS = 800;
@@ -153,6 +154,11 @@ const dockFill = document.getElementById('dockFill');
 const drawerOverlay = document.getElementById('drawerOverlay');
 const downloadDrawer = document.getElementById('downloadDrawer');
 const drawerClose = document.getElementById('drawerClose');
+const settingsBtn = document.getElementById('settingsBtn');
+const settingsOverlay = document.getElementById('settingsOverlay');
+const settingsDrawer = document.getElementById('settingsDrawer');
+const settingsClose = document.getElementById('settingsClose');
+const concurrencyAdvanced = document.getElementById('concurrencyAdvanced');
 const queueSummaryEl = document.getElementById('queueSummary');
 const clearDoneBtn = document.getElementById('clearDoneBtn');
 const queueCard = document.getElementById('queueCard');
@@ -277,7 +283,11 @@ let heroTimer = null;
 let drawerOpen = false;
 let drawerReturnFocus = null;
 let drawerHideTimer = null;
-let pendingDrawerFocusOutdir = false;
+let pendingSettingsFocusOutdir = false;
+
+let settingsOpen = false;
+let settingsReturnFocus = null;
+let settingsHideTimer = null;
 
 let playerOpen = false;
 let playerSession = null;
@@ -637,6 +647,23 @@ function persistSettings() {
   }
 }
 
+function loadAdvancedState() {
+  try {
+    return localStorage.getItem(ADVANCED_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function persistAdvancedState(open) {
+  try {
+    if (open) localStorage.setItem(ADVANCED_STORAGE_KEY, '1');
+    else localStorage.removeItem(ADVANCED_STORAGE_KEY);
+  } catch {
+    // Husk av «Avansert» er valgfritt.
+  }
+}
+
 function applyOptionsUI() {
   const settings = state.settings;
   if (document.activeElement !== outdirInput) {
@@ -780,10 +807,10 @@ function flagOutdirError() {
   showToast('Velg en lagringsmappe først.', 'error');
 
   if (playerOpen) {
-    pendingDrawerFocusOutdir = true;
+    pendingSettingsFocusOutdir = true;
     return;
   }
-  if (!drawerOpen) openDrawer({ focusOutdir: true });
+  if (!settingsOpen) openSettings({ focusOutdir: true });
   else focusElement(outdirInput);
 }
 
@@ -907,7 +934,7 @@ function heroIsPaused() {
 }
 
 function overlayIsOpen() {
-  return drawerOpen || playerOpen;
+  return drawerOpen || settingsOpen || playerOpen;
 }
 
 function scheduleHeroTimer(delay = HERO_INTERVAL) {
@@ -1212,9 +1239,13 @@ function updateRailButtons(rail) {
   if (arrows.length < 2) return;
   const max = Math.max(0, rail.scrollWidth - rail.clientWidth);
   const scrollable = max > 4;
+  const atStart = rail.scrollLeft <= 2;
+  const atEnd = rail.scrollLeft >= max - 2;
   section.classList.toggle('is-scrollable', scrollable);
-  arrows[0].disabled = !scrollable || rail.scrollLeft <= 2;
-  arrows[1].disabled = !scrollable || rail.scrollLeft >= max - 2;
+  rail.toggleAttribute('data-fade-left', scrollable && !atStart);
+  rail.toggleAttribute('data-fade-right', scrollable && !atEnd);
+  arrows[0].disabled = !scrollable || atStart;
+  arrows[1].disabled = !scrollable || atEnd;
 }
 
 function refreshShelfArrows() {
@@ -4335,6 +4366,7 @@ function onPopState(event) {
 
   if (playerOpen) closePlayer({ restoreFocus: false });
   if (drawerOpen) closeDrawer({ restoreFocus: false, instant: true });
+  if (settingsOpen) closeSettings({ restoreFocus: false, instant: true });
 
   const target = event.state;
   if (isPlainObject(target) && target.nrkHistory === 1 && Number.isInteger(target.id) && Number.isInteger(target.idx) && target.idx >= 0) {
@@ -4578,7 +4610,7 @@ function renderView() {
 // ------------------------------------------------------------------------
 
 function syncOverlayState() {
-  const any = drawerOpen || playerOpen;
+  const any = drawerOpen || settingsOpen || playerOpen;
   document.documentElement.classList.toggle('no-scroll', any);
   document.body.classList.toggle('no-scroll', any);
   for (const node of [appHeader, mainEl, appFooter, castBar]) {
@@ -4594,7 +4626,7 @@ function syncOverlayState() {
 
 function getFocusable(container) {
   if (!container) return [];
-  const selector = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  const selector = 'a[href], button:not([disabled]), summary, input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
   return Array.from(container.querySelectorAll(selector)).filter((node) => {
     if (node.hidden) return false;
     if (node.closest('[hidden]')) return false;
@@ -4632,10 +4664,8 @@ function trapFocus(event, container) {
 
 function openDrawer(options = {}) {
   if (playerOpen) return;
-  if (drawerOpen) {
-    if (options.focusOutdir) focusElement(outdirInput);
-    return;
-  }
+  if (settingsOpen) closeSettings({ restoreFocus: false, instant: true });
+  if (drawerOpen) return;
   const active = document.activeElement;
   drawerReturnFocus = active instanceof HTMLElement && active !== document.body && !drawerOverlay.contains(active)
     ? (active === miniDock ? downloadsBtn : active)
@@ -4657,10 +4687,7 @@ function openDrawer(options = {}) {
 
   window.requestAnimationFrame(() => {
     if (!drawerOpen) return;
-    positionQualityThumb();
-    positionConcurrencyThumb();
-    if (options.focusOutdir) focusElement(outdirInput);
-    else focusElement(drawerClose);
+    focusElement(drawerClose);
   });
 }
 
@@ -4683,6 +4710,72 @@ function closeDrawer(options = {}) {
     drawerHideTimer = window.setTimeout(() => {
       drawerHideTimer = null;
       if (!drawerOpen) drawerOverlay.hidden = true;
+    }, prefersReducedMotion() ? 20 : OVERLAY_ANIM_MS);
+  }
+
+  syncOverlayState();
+  renderMiniDock();
+  if (returnFocus && returnFocus.isConnected && !playerOpen) focusElement(returnFocus);
+  scheduleHeroTimer();
+}
+
+// ------------------------------------------------------------------------
+// Innstillingsskuff
+// ------------------------------------------------------------------------
+
+function openSettings(options = {}) {
+  if (playerOpen) return;
+  if (drawerOpen) closeDrawer({ restoreFocus: false, instant: true });
+  if (settingsOpen) {
+    if (options.focusOutdir) focusElement(outdirInput);
+    return;
+  }
+  const active = document.activeElement;
+  settingsReturnFocus = active instanceof HTMLElement && active !== document.body && !settingsOverlay.contains(active)
+    ? active
+    : settingsBtn;
+  settingsOpen = true;
+  stopHeroTimer();
+  if (settingsHideTimer) {
+    window.clearTimeout(settingsHideTimer);
+    settingsHideTimer = null;
+  }
+  settingsOverlay.hidden = false;
+  void settingsOverlay.offsetWidth;
+  settingsOverlay.classList.add('is-open');
+  settingsBtn.setAttribute('aria-expanded', 'true');
+  syncOverlayState();
+  renderMiniDock();
+  requestPollSoon();
+
+  window.requestAnimationFrame(() => {
+    if (!settingsOpen) return;
+    positionQualityThumb();
+    positionConcurrencyThumb();
+    if (options.focusOutdir) focusElement(outdirInput);
+    else focusElement(settingsClose);
+  });
+}
+
+function closeSettings(options = {}) {
+  if (!settingsOpen) return;
+  settingsOpen = false;
+  const returnFocus = options.restoreFocus !== false ? settingsReturnFocus : null;
+  settingsReturnFocus = null;
+  settingsBtn.setAttribute('aria-expanded', 'false');
+  settingsOverlay.classList.remove('is-open');
+
+  if (options.instant) {
+    if (settingsHideTimer) {
+      window.clearTimeout(settingsHideTimer);
+      settingsHideTimer = null;
+    }
+    settingsOverlay.hidden = true;
+  } else {
+    if (settingsHideTimer) window.clearTimeout(settingsHideTimer);
+    settingsHideTimer = window.setTimeout(() => {
+      settingsHideTimer = null;
+      if (!settingsOpen) settingsOverlay.hidden = true;
     }, prefersReducedMotion() ? 20 : OVERLAY_ANIM_MS);
   }
 
@@ -5462,6 +5555,7 @@ function openPlayer(options) {
     return;
   }
   if (drawerOpen) closeDrawer({ restoreFocus: false, instant: true });
+  if (settingsOpen) closeSettings({ restoreFocus: false, instant: true });
 
   if (playerSession) {
     if (playerSession.abort) {
@@ -5577,9 +5671,9 @@ function closePlayer(options = {}) {
   playerReturnFocus = null;
   if (returnFocus && returnFocus.isConnected) focusElement(returnFocus);
 
-  if (pendingDrawerFocusOutdir) {
-    pendingDrawerFocusOutdir = false;
-    openDrawer({ focusOutdir: true });
+  if (pendingSettingsFocusOutdir) {
+    pendingSettingsFocusOutdir = false;
+    openSettings({ focusOutdir: true });
   }
   scheduleHeroTimer();
 }
@@ -6207,7 +6301,7 @@ function updateDownloadsBadge(activeCount) {
 function renderMiniDock() {
   const activeJobs = state.jobs.filter(isJobActive);
   const activeCount = activeJobs.length;
-  const show = activeCount > 0 && !drawerOpen;
+  const show = activeCount > 0 && !drawerOpen && !settingsOpen;
   miniDock.hidden = !show;
   document.body.classList.toggle('has-dock', show);
   if (!show) return;
@@ -7578,6 +7672,11 @@ function onGlobalKeydown(event) {
     return;
   }
 
+  if (settingsOpen && event.key === 'Tab') {
+    trapFocus(event, settingsDrawer);
+    return;
+  }
+
   if (drawerOpen && event.key === 'Tab') {
     trapFocus(event, downloadDrawer);
     return;
@@ -7586,6 +7685,7 @@ function onGlobalKeydown(event) {
   // Ctrl+K / Cmd+K focuses the topbar search, like HolyArrs' search pill.
   if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'k') {
     event.preventDefault();
+    if (settingsOpen) closeSettings({ restoreFocus: false });
     if (drawerOpen) closeDrawer({ restoreFocus: false });
     focusElement(searchInput);
     searchInput.select();
@@ -7594,6 +7694,11 @@ function onGlobalKeydown(event) {
   if (event.altKey || event.ctrlKey || event.metaKey) return;
 
   if (event.key === 'Escape') {
+    if (settingsOpen) {
+      event.preventDefault();
+      closeSettings();
+      return;
+    }
     if (drawerOpen) {
       event.preventDefault();
       closeDrawer();
@@ -7636,7 +7741,7 @@ function onGlobalKeydown(event) {
     return;
   }
 
-  if (event.key === '/' && !drawerOpen && !isTypingTarget(event.target)) {
+  if (event.key === '/' && !drawerOpen && !settingsOpen && !isTypingTarget(event.target)) {
     event.preventDefault();
     focusElement(searchInput);
     searchInput.select();
@@ -7686,6 +7791,11 @@ function bindEvents() {
   navLive.addEventListener('click', goToLive);
   downloadsBtn.addEventListener('click', () => openDrawer());
   miniDock.addEventListener('click', () => openDrawer());
+  settingsBtn.addEventListener('click', () => openSettings());
+  settingsClose.addEventListener('click', () => closeSettings());
+  settingsOverlay.addEventListener('click', (event) => {
+    if (event.target instanceof Element && event.target.closest('[data-close-settings]')) closeSettings();
+  });
 
   searchForm.addEventListener('submit', handleSearchSubmit);
   searchInput.addEventListener('input', handleSearchInput);
@@ -7851,6 +7961,12 @@ function bindEvents() {
     persistSettings();
   });
   resetOptionsBtn.addEventListener('click', resetOptions);
+  if (concurrencyAdvanced) {
+    concurrencyAdvanced.addEventListener('toggle', () => {
+      persistAdvancedState(concurrencyAdvanced.open);
+      if (concurrencyAdvanced.open) window.requestAnimationFrame(positionConcurrencyThumb);
+    });
+  }
 
   clearDoneBtn.addEventListener('click', clearFinishedJobs);
   queueRetryBtn.addEventListener('click', () => pollJobs({ force: true }));
@@ -7889,6 +8005,7 @@ function init() {
   const restoredDescriptor = initHistory();
   outdirInput.value = state.settings.outdir ?? '';
   outdirInput.placeholder = state.settings.outdir === null ? 'Henter standardmappe …' : 'Skriv inn en lagringsmappe';
+  if (concurrencyAdvanced) concurrencyAdvanced.open = loadAdvancedState();
   applyOptionsUI();
   paintStaticCastIcons();
   bindEvents();
