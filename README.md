@@ -12,6 +12,17 @@ NRK-extractor).
 > [NRKs opphavsrett](https://www.nrk.no/etikk/opphavsrett-pa-nrk.no-1.2843522).
 > NRK blokkerer utenlandske IP-er/VPN, så du må være på norsk nett.
 
+## Ansvarsfraskrivelse
+
+Dette er et uoffisielt hobbyprosjekt uten tilknytning til, godkjennelse fra
+eller støtte fra NRK. Prosjektet inneholder eller distribuerer ingen NRK-innhold,
+logoer eller varemerker; NRK-innhold og varemerker tilhører NRK. Programvaren er
+et verktøy tiltenkt personlig bruk, og du er selv ansvarlig for at bruk og
+nedlasting er lovlig etter åndsverkloven, NRKs vilkår og reglene der du bor.
+Programvaren leveres «som den er» uten garantier; bruk på eget ansvar.
+AGPL-lisensen gjelder bare kildekoden og gir ingen rettigheter til NRKs innhold
+eller varemerker.
+
 ## Krav
 
 - Python 3.10+ med `yt-dlp` importerbar (`pip install -r requirements.txt`)
