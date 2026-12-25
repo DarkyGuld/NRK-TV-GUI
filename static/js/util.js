@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NRK Nedlaster – små hjelpere uten tilstand
+   NRK TV - GUI – små hjelpere uten tilstand
    Rene hjelpefunksjoner for tekst, tall, URL-er og bevegelse.
    Tilpasset mønstre fra HolyArrs (https://github.com/HolyArrs/HolyArrs), AGPL-3.0.
    ========================================================================== */

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NRK Nedlaster – Google Cast-bro
+   NRK TV - GUI – Google Cast-bro
    Tynn, trygg wrapper rundt Cast Sender SDK / Cast Framework.
    Modulen har ingen eksterne avhengigheter og tåler at Cast ikke finnes,
    at SDK-et ikke lastes (offline) eller at API-ene mangler.

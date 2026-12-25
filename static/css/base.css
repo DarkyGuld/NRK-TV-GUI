@@ -1,8 +1,8 @@
 /* ==========================================================================
-   NRK Nedlaster – mørkt mediegrensesnitt
+   NRK TV - GUI – mørkt mediegrensesnitt
    Design tokens, komponentstiler og interaksjonsmønstre er tilpasset fra
    HolyArrs (https://github.com/HolyArrs/HolyArrs), lisensiert under AGPL-3.0.
-   Kun mørkt tema og komponentene NRK Nedlaster faktisk bruker er tatt med.
+   Kun mørkt tema og komponentene NRK TV - GUI faktisk bruker er tatt med.
    Spilleren bruker Video.js v10 (Apache-2.0) med standardutseende,
    selvhostet i /static/vendor/videojs/.
    ========================================================================== */

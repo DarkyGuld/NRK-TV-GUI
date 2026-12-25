@@ -1,27 +1,59 @@
-# NRK Nedlaster
+# NRK TV - GUI
 
-Lokal web-UI for å søke etter og laste ned TV-innhold fra NRK (tv.nrk.no) med
-valgfri kvalitet, undertekster og metadata.
+**Uoffisiell / unofficial.** Lokal web-UI for å søke etter og laste ned
+TV-innhold fra NRK (tv.nrk.no) med valgfri kvalitet, undertekster og metadata.
+Ikke tilknyttet, godkjent av eller støttet av NRK.
 
 Basert på de samme idéene som [jenslys/nrkdl](https://github.com/jenslys/nrkdl),
 men uten den gamle limkoden: søk og katalog går mot NRKs psapi-endepunkter, og
 selve nedlastingen gjøres av `yt-dlp` (som allerede har en vedlikeholdt
 NRK-extractor).
 
-> Kun til personlig bruk. Innholdet tilhører NRK – se
+> **Uoffisiell og kun til personlig bruk.** Prosjektet bruker NRKs offentlige
+> psapi-endepunkter uten godkjenning fra NRK; NRKs vilkår for API, innhold og
+> varemerker gjelder. Innholdet tilhører NRK – se
 > [NRKs opphavsrett](https://www.nrk.no/etikk/opphavsrett-pa-nrk.no-1.2843522).
-> NRK blokkerer utenlandske IP-er/VPN, så du må være på norsk nett.
+> NRK blokkerer utenlandske IP-er/VPN, så du må være på norsk nett. Se
+> [LEGAL.md](LEGAL.md) for lovgrunnlag og praktiske grenser.
 
 ## Ansvarsfraskrivelse
 
 Dette er et uoffisielt hobbyprosjekt uten tilknytning til, godkjennelse fra
-eller støtte fra NRK. Prosjektet inneholder eller distribuerer ingen NRK-innhold,
-logoer eller varemerker; NRK-innhold og varemerker tilhører NRK. Programvaren er
-et verktøy tiltenkt personlig bruk, og du er selv ansvarlig for at bruk og
-nedlasting er lovlig etter åndsverkloven, NRKs vilkår og reglene der du bor.
-Programvaren leveres «som den er» uten garantier; bruk på eget ansvar.
-AGPL-lisensen gjelder bare kildekoden og gir ingen rettigheter til NRKs innhold
-eller varemerker.
+eller støtte fra NRK. «NRK», «NRK TV» og NRK-logoer er varemerker for Norsk
+rikskringkasting AS. Prosjektet inneholder eller distribuerer ingen NRK-video,
+-lyd, -bilder, -logoer eller annet NRK-innhold; skjermbildene bruker syntetiske
+plassholdere. Programvaren kaller NRKs offentlige API-er ved kjøring, og NRKs
+egne vilkår for API, innhold og varemerker gjelder i tillegg til denne
+ansvarsfraskrivelsen.
+
+Prosjektet er laget for lokal, privat og ikke-kommersiell bruk. Ikke eksponer
+serveren offentlig, ikke bruk den til massearkivering eller videredeling, og
+ikke bygg inn omgåelse av geoblokkering, innlogging eller DRM. Du er selv
+ansvarlig for at bruk og nedlasting er lovlig etter åndsverkloven, NRKs vilkår
+og reglene der du bor. Programvaren leveres «som den er» uten garantier; bruk på
+eget ansvar. AGPL-lisensen gjelder bare kildekoden og gir ingen rettigheter til
+NRKs innhold eller varemerker. Se [LEGAL.md](LEGAL.md) for kilder og mer detaljer.
+
+## Skjermbilder
+
+Skjermbildene er tatt av appens eget grensesnitt med syntetiske plassholdere;
+verken NRKs programbilder, logoer eller virkelige programtitler vises.
+
+### Forside
+
+![Forside med anbefalinger, direktekanaler og Cast nå](screenshots/hjem.png)
+
+### Cast-kontroll og cast-kø
+
+![Cast-kontrolllinje med sentrert play-knapp og åpen cast-kø](screenshots/cast-ko.png)
+
+### Serie og episoder
+
+![Serievisning med episoder og cast-knapper](screenshots/serie.png)
+
+### Mobil
+
+![Mobilvisning med cast-kontrolllinje](screenshots/mobil.png)
 
 ## Krav
 
@@ -31,7 +63,8 @@ eller varemerker.
 ## Start
 
 ```bash
-cd ~/nrk-web
+git clone https://github.com/DarkyGuld/NRK-TV-GUI.git
+cd NRK-TV-GUI
 pip install -r requirements.txt    # hvis yt-dlp ikke allerede er installert
 ./start.sh
 # eller: python3 server.py
@@ -63,17 +96,29 @@ Annen port på vertsmaskinen: `NRK_WEB_PORT=9000 docker compose up -d`.
 Uten Compose:
 
 ```bash
-docker build -t nrk-nedlaster .
-docker run --rm -p 8765:8765 -v "$PWD/downloads:/downloads" nrk-nedlaster
+docker build -t nrk-tv-gui .
+docker run --rm -p 8765:8765 -v "$PWD/downloads:/downloads" nrk-tv-gui
 ```
 
 Containeren kjører som uid 1000 (`nrk`); hvis `downloads` eies av en annen
 bruker, kjør med `--user "$(id -u):$(id -g)"` (Compose: legg til
-`user: "${UID:-1000}:${GID:-1000}"` under `nrk-web`).
+`user: "${UID:-1000}:${GID:-1000}"` under `nrk-tv-gui`).
 
 Casting fungerer som ellers: Cast-utvidelsen kjører i nettleseren på
 vertsmaskinen (Chrome/Chromium med Cast-støtte), mens TV-en henter strømmen
 direkte fra NRKs CDN.
+
+## Personvern og tredjepartsforespørsler
+
+- Appen har ingen kontoer, annonser, analyse eller sporing. Innstillinger og
+  cast-kø lagres lokalt i nettleseren (`localStorage`/`sessionStorage`).
+- Når appen henter katalog, søk, avspilling eller direktestrøm, kontakter
+  nettleseren/serveren NRKs API-er og CDN-er. NRK mottar da IP-adresse og
+  forespørsler.
+- Cast-sender-SDK-et lastes fra `https://www.gstatic.com/` (Google) når appen
+  åpnes, og Cast-utvidelsen i Chrome kontakter Google/Cast-enheter på
+  nettverket etter Googles vilkår.
+- Nedlastinger lagres lokalt i valgt mappe og sendes ikke videre av appen.
 
 ## Hva den kan
 
@@ -127,7 +172,8 @@ Filer lagres med ryddig struktur, f.eks.:
 - `start.sh` – startskript
 - `Dockerfile`, `docker-compose.yml`, `.dockerignore` – containeroppsett med ffmpeg og yt-dlp
 - `requirements.txt` – Python-avhengighet (`yt-dlp`)
-- `LICENSE` og `THIRD_PARTY_NOTICES.md` – lisens (AGPL-3.0) og tredjepartsnotiser
+- `LICENSE`, `THIRD_PARTY_NOTICES.md` og `LEGAL.md` – lisens (AGPL-3.0),
+  tredjepartsnotiser og juridisk informasjon/kilder
 
 ## API (internt)
 
@@ -149,10 +195,11 @@ Cast-utvidelsen er selvhostet lokalt under `static/vendor/videojs/` (fra
 `@videojs/cdn@10.10.0`), slik at spilleren også virker uten tilgang til
 offentlige CDN-er. Cast-sender-SDK-et lastes fra `gstatic.com` når appen åpnes
 (nødvendig for den vedvarende cast-kontrollbaren); det er den eneste eksterne
-forespørselen appen gjør.
+SDK-forespørselen utenom NRKs egne API-er og strømmer.
 
 ## Lisens
 
 Koden er lisensiert under GNU AGPL v3.0 – se `LICENSE`. Tredjepartsnotiser
 (Video.js/hls.js Apache-2.0, HolyArrs AGPL-3.0 og Google Cast SDK) står i
-`THIRD_PARTY_NOTICES.md`. NRK-innhold er ikke en del av lisensen.
+`THIRD_PARTY_NOTICES.md`. NRK-innhold og -varemerker er ikke en del av lisensen;
+se `LEGAL.md` for kilder og praktiske grenser.

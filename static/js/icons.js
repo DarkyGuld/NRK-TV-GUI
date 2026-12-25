@@ -1,7 +1,7 @@
 /* ==========================================================================
-   NRK Nedlaster – SVG-ikoner
+   NRK TV - GUI – SVG-ikoner
    Faste, klarerte SVG-ikoner. Ingen brukerdata går inn i disse strengene.
-   Ikonene er tegnet for NRK Nedlaster; mønsteret med ett ikonkart er hentet
+   Ikonene er tegnet for NRK TV - GUI; mønsteret med ett ikonkart er hentet
    fra HolyArrs (https://github.com/HolyArrs/HolyArrs), AGPL-3.0.
    ========================================================================== */
 

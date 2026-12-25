@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NRK Nedlaster – API-klient
+   NRK TV - GUI – API-klient
    Tynne wrappere rundt fetch med enhetlig feilhåndtering for /api/*.
    ========================================================================== */
 

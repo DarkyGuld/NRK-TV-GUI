@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NRK Nedlaster – grensesnittlogikk
+   NRK TV - GUI – grensesnittlogikk
    Streaming-forside, kategorier, søk, detaljer, spiller, nedlastingsskuff og kø.
    Ingen rammeverk, ingen byggesteg. All tekst fra API-et settes med textContent
    eller som egne tekstnoder. innerHTML brukes kun til faste SVG-ikoner.
@@ -1733,7 +1733,7 @@ function renderHomeView() {
   if (state.home.status === 'loading' || state.home.status === 'idle') return renderHomeSkeleton();
   if (state.home.status === 'error') {
     return el('div', { class: 'home-view' },
-      el('h1', { class: 'sr-only', text: 'NRK Nedlaster – forsiden' }),
+      el('h1', { class: 'sr-only', text: 'NRK TV - GUI – forsiden' }),
       el('section', { class: 'state-panel state-panel--error', attrs: { role: 'alert' } },
         el('div', { class: 'state-icon', attrs: { 'aria-hidden': 'true' } }, svgIcon('alert')),
         el('h2', { text: 'Kunne ikke hente forsiden' }),
@@ -1781,7 +1781,7 @@ function renderHomeView() {
   const hasLiveChannels = state.live.status === 'ready' && state.live.data && state.live.data.channels.length > 0;
   if (!hasMainContent && !hasLiveChannels) {
     return el('div', { class: 'home-view' },
-      el('h1', { class: 'sr-only', text: 'NRK Nedlaster – forsiden' }),
+      el('h1', { class: 'sr-only', text: 'NRK TV - GUI – forsiden' }),
       el('section', { class: 'state-panel', attrs: { role: 'status' } },
         el('div', { class: 'state-icon', attrs: { 'aria-hidden': 'true' } }, svgIcon('film')),
         el('h2', { text: 'Ingen innhold tilgjengelig akkurat nå' }),
@@ -1791,7 +1791,7 @@ function renderHomeView() {
   }
 
   return el('div', { class: 'home-view' },
-    el('h1', { class: 'sr-only', text: 'NRK Nedlaster – forsiden' }),
+    el('h1', { class: 'sr-only', text: 'NRK TV - GUI – forsiden' }),
     parts
   );
 }
@@ -4511,17 +4511,17 @@ function goBack() {
 }
 
 function updateDocumentTitle() {
-  let title = 'NRK Nedlaster';
+  let title = 'NRK TV - GUI';
   if (mode === 'category' && categoryState) {
-    title = `${categoryState.title} – NRK Nedlaster`;
+    title = `${categoryState.title} – NRK TV - GUI`;
   } else if (mode === 'search' || mode === 'direct') {
-    title = 'Søk – NRK Nedlaster';
+    title = 'Søk – NRK TV - GUI';
   } else if (mode === 'series' && detailState) {
     const seriesTitle = detailState.data ? detailState.data.title : str(detailState.result && detailState.result.title);
-    if (seriesTitle) title = `${seriesTitle} – NRK Nedlaster`;
+    if (seriesTitle) title = `${seriesTitle} – NRK TV - GUI`;
   } else if (mode === 'item' && detailState) {
     const itemTitle = str(detailState.result && detailState.result.title).trim();
-    if (itemTitle) title = `${itemTitle} – NRK Nedlaster`;
+    if (itemTitle) title = `${itemTitle} – NRK TV - GUI`;
   }
   document.title = title;
 }

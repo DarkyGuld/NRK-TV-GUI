@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NRK Nedlaster – lokal web-UI for å søke etter og laste ned NRK-innhold.
+"""NRK TV - GUI – lokal web-UI for å søke etter og laste ned NRK-innhold.
 
 Bruker NRKs åpne psapi-endepunkter til søk/katalog og yt-dlp til selve
 nedlastingen. Kun standardbiblioteket + yt-dlp kreves.
@@ -44,12 +44,12 @@ DEFAULT_OUTDIR = os.path.abspath(os.path.expanduser(
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 NRK_HEADERS = {
-    "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) nrk-web/1.0",
+    "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) nrk-tv-gui/1.0",
     "Accept": "application/json, text/plain, */*",
 }
 
 PSAPI_HEADERS = {
-    "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) nrk-web/1.0",
+    "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) nrk-tv-gui/1.0",
     "Accept": "application/vnd.nrk.psapi+json; version=9; player=tv-player; device=player-core",
 }
 
@@ -2148,7 +2148,7 @@ def main():
     display_host = "127.0.0.1" if args.host in ("0.0.0.0", "::", "") else args.host
     url = f"http://{display_host}:{args.port}/"
     ffmpeg_ok = bool(shutil.which("ffmpeg"))
-    print("NRK Nedlaster er klar")
+    print("NRK TV - GUI er klar")
     print(f"  URL:        {url}")
     print(f"  yt-dlp:     {yt_dlp.version.__version__}")
     print(f"  ffmpeg:     {'OK' if ffmpeg_ok else 'MANGLER (kreves for sammenslåing/tekst)'}")

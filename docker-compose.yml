@@ -1,7 +1,7 @@
 services:
-  nrk-web:
+  nrk-tv-gui:
     build: .
-    container_name: nrk-nedlaster
+    container_name: nrk-tv-gui
     ports:
       - "${NRK_WEB_PORT:-8765}:8765"
     environment:

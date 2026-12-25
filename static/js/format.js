@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NRK Nedlaster – formatering av tall og varighet
+   NRK TV - GUI – formatering av tall og varighet
    Rene formatteringsfunksjoner på nb-NO.
    ========================================================================== */
 

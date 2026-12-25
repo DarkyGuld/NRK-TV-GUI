@@ -27,3 +27,5 @@ ikke bundlet i repoet. Bruk av SDK-et er underlagt Googles vilkår.
 
 Appen henter og spiller/laster ned innhold fra NRKs offentlige endepunkter.
 NRK-innhold og varemerker tilhører NRK og er ikke en del av prosjektets lisens.
+Ingen NRK-video, -lyd, -bilder eller -logoer ligger i repoet. Se `LEGAL.md`
+for kilder, vilkår og praktiske grenser.
