@@ -40,7 +40,8 @@ Skjermbildene er tatt av appens eget grensesnitt med syntetiske plassholdere;
 verken NRKs programbilder, logoer eller virkelige programtitler vises.
 Grensesnittet låner mønstre fra [HolyArrs](https://github.com/HolyArrs/HolyArrs)
 (AGPL-3.0): kanttoning på hyller og grupperte innstillingskort med ikonfliser,
-«Avansert»-seksjon og egne rader for brytere.
+«Avansert»-seksjon og egne rader for brytere. Skjermbildet «Spiller på siden»
+viser plassholdervideo i en syntetisk spillerscene.
 
 ### Forside
 
@@ -52,7 +53,11 @@ Grensesnittet låner mønstre fra [HolyArrs](https://github.com/HolyArrs/HolyArr
 
 ### Innstillinger
 
-![Innstillingsskuff med grupperte kort for lagring, nedlasting og tillegg](screenshots/innstillinger.png)
+![Innstillingsskuff med grupperte kort for lagring, nedlasting, avspilling og tillegg](screenshots/innstillinger.png)
+
+### Spiller på siden
+
+![Spiller åpnet som egen side med Tilbake-knapp](screenshots/spiller-pa-siden.png)
 
 ### Serie og episoder
 
@@ -141,8 +146,12 @@ direkte fra NRKs CDN.
   eller bilde i linja for å gå til serien/programmet. «Legg i cast-kø» legger programmer og
   episoder i en egen cast-kø som automatisk spiller av neste innslag når forrige er ferdig.
 - **Innstillinger**: egen innstillingsskuff med grupperte kort for lagring,
-  kvalitet, avansert samtidighet og tillegg. Endringer lagres automatisk lokalt,
-  og åpne «Avansert»-valg huskes.
+  kvalitet, avansert samtidighet, avspilling og tillegg. Endringer lagres
+  automatisk lokalt, og åpne «Avansert»-valg huskes.
+- **Spilleråpning**: velg mellom **Popup** (overlegg, standard) og **På siden**
+  (YouTube-lignende egen visning med spilleren øverst, tittel og handlinger
+  under og «Tilbake»-knapp). På siden låses ikke bakgrunnen, og når du går
+  tilbake kommer forrige visning og skrollposisjon tilbake.
 - **Cast nå**: egen knapp på forsiden, detaljsider, episode-rader og i spilleren som starter
   casting med en gang – eller bytter TV-innhold direkte hvis en Cast-økt allerede er aktiv.
   «Legg i kø» er fortsatt nedlastingskøen.

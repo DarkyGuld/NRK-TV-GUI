@@ -1039,6 +1039,11 @@
   margin-top: 0;
 }
 
+.settings-card .player-mode-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: 46px;
+}
+
 .settings-card .setting-list {
   margin-top: -2px;
 }

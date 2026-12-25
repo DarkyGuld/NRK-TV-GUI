@@ -174,6 +174,11 @@ const outdirHelp = document.getElementById('outdirHelp');
 const qualityInputs = Array.from(document.querySelectorAll('input[name="quality"]'));
 const qualityGrid = document.getElementById('qualityGrid');
 const qualityThumb = qualityGrid ? qualityGrid.querySelector('.quality-thumb') : null;
+const playerModeGrid = document.getElementById('playerModeGrid');
+const playerModeThumb = playerModeGrid ? playerModeGrid.querySelector('.quality-thumb') : null;
+const playerModeInputs = Array.from(document.querySelectorAll('input[name="playerMode"]'));
+const inlinePlayerHost = document.getElementById('inlinePlayerHost');
+const inlinePlayerBack = document.getElementById('inlinePlayerBack');
 const subsInput = document.getElementById('subsInput');
 const subsRow = document.getElementById('subsRow');
 const subsNote = document.getElementById('subsNote');
@@ -241,7 +246,7 @@ const castDuration = document.getElementById('castDuration');
 
 const state = {
   health: { status: 'loading', data: null, error: null },
-  settings: { outdir: null, quality: 'best', subs: true, metadata: true, concurrency: 1 },
+  settings: { outdir: null, quality: 'best', subs: true, metadata: true, concurrency: 1, playerMode: 'popup' },
   home: { status: 'idle', data: null, error: null },
   live: { status: 'idle', data: null, error: null },
   jobs: [],
@@ -290,6 +295,8 @@ let settingsReturnFocus = null;
 let settingsHideTimer = null;
 
 let playerOpen = false;
+let playerInline = false;
+let playerReturnScrollY = 0;
 let playerSession = null;
 let playerSeq = 0;
 let playerReturnFocus = null;
@@ -617,7 +624,7 @@ async function refreshHealth() {
 // ------------------------------------------------------------------------
 
 function loadStoredSettings() {
-  const settings = { outdir: null, quality: 'best', subs: true, metadata: true, concurrency: 1 };
+  const settings = { outdir: null, quality: 'best', subs: true, metadata: true, concurrency: 1, playerMode: 'popup' };
   storedConcurrencyPresent = false;
   let saved = null;
   try {
@@ -631,6 +638,7 @@ function loadStoredSettings() {
   if (QUALITY_VALUES.has(saved.quality)) settings.quality = saved.quality;
   if (typeof saved.subs === 'boolean') settings.subs = saved.subs;
   if (typeof saved.metadata === 'boolean') settings.metadata = saved.metadata;
+  if (saved.playerMode === 'page') settings.playerMode = 'page';
   if (Number.isInteger(saved.concurrency) && saved.concurrency >= 1 && saved.concurrency <= DEFAULT_MAX_CONCURRENCY) {
     settings.concurrency = saved.concurrency;
     storedConcurrencyPresent = true;
@@ -640,8 +648,8 @@ function loadStoredSettings() {
 
 function persistSettings() {
   try {
-    const { outdir, quality, subs, metadata, concurrency } = state.settings;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ outdir, quality, subs, metadata, concurrency }));
+    const { outdir, quality, subs, metadata, concurrency, playerMode } = state.settings;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ outdir, quality, subs, metadata, concurrency, playerMode }));
   } catch {
     // Privat modus eller full lagring: valgene fungerer fortsatt i denne økten.
   }
@@ -684,7 +692,11 @@ function applyOptionsUI() {
     input.disabled = !allowed;
     input.checked = allowed && value === settings.concurrency;
   }
+  for (const input of playerModeInputs) {
+    input.checked = input.value === settings.playerMode;
+  }
   positionQualityThumb();
+  positionPlayerModeThumb();
   positionConcurrencyThumb();
 }
 
@@ -708,6 +720,10 @@ function positionSegmentThumb(grid, thumb, inputs) {
 
 function positionQualityThumb() {
   positionSegmentThumb(qualityGrid, qualityThumb, qualityInputs);
+}
+
+function positionPlayerModeThumb() {
+  positionSegmentThumb(playerModeGrid, playerModeThumb, playerModeInputs);
 }
 
 function positionConcurrencyThumb() {
@@ -806,7 +822,7 @@ function flagOutdirError() {
   outdirHelp.classList.add('is-error');
   showToast('Velg en lagringsmappe først.', 'error');
 
-  if (playerOpen) {
+  if (playerOpen && !playerInline) {
     pendingSettingsFocusOutdir = true;
     return;
   }
@@ -843,6 +859,7 @@ function resetOptions() {
     subs: true,
     metadata: true,
     concurrency: previousConcurrency,
+    playerMode: 'popup',
   };
   clearOutdirInvalid();
   outdirInput.value = state.settings.outdir;
@@ -934,7 +951,7 @@ function heroIsPaused() {
 }
 
 function overlayIsOpen() {
-  return drawerOpen || settingsOpen || playerOpen;
+  return drawerOpen || settingsOpen || (playerOpen && !playerInline);
 }
 
 function scheduleHeroTimer(delay = HERO_INTERVAL) {
@@ -1680,7 +1697,12 @@ function scrollToLiveShelf() {
   return true;
 }
 
+function closeInlinePlayerForNavigation() {
+  if (playerOpen && playerInline) closePlayer({ restoreFocus: false });
+}
+
 function goToLive() {
+  closeInlinePlayerForNavigation();
   if (mode === 'home' && state.home.status === 'ready') {
     if (state.live.status === 'idle') loadLive();
     if (scrollToLiveShelf()) return;
@@ -1882,6 +1904,7 @@ function applyPendingHomeScroll() {
 }
 
 function goHome(options = {}) {
+  closeInlinePlayerForNavigation();
   const toCategories = options.toCategories === true;
   const toLive = options.toLive === true;
   const focusSearch = options.focusSearch === true;
@@ -1920,6 +1943,7 @@ function goHome(options = {}) {
 }
 
 function goToCategories() {
+  closeInlinePlayerForNavigation();
   if (mode === 'home' && state.home.status === 'ready') {
     const target = document.getElementById('categories');
     if (target) {
@@ -3685,6 +3709,7 @@ async function runSearch(query) {
 function startSearchNow(query) {
   const q = str(query).trim();
   if (!q || isUrlLike(q)) return;
+  closeInlinePlayerForNavigation();
   ensureSearchSession();
   cancelPendingSearch();
   directState = null;
@@ -3779,6 +3804,7 @@ function handleSearchSubmit(event) {
   if (event && typeof event.preventDefault === 'function') event.preventDefault();
   const trimmed = searchInput.value.trim();
   if (isUrlLike(trimmed)) {
+    closeInlinePlayerForNavigation();
     queueDirect();
     return;
   }
@@ -4610,7 +4636,7 @@ function renderView() {
 // ------------------------------------------------------------------------
 
 function syncOverlayState() {
-  const any = drawerOpen || settingsOpen || playerOpen;
+  const any = drawerOpen || settingsOpen || (playerOpen && !playerInline);
   document.documentElement.classList.toggle('no-scroll', any);
   document.body.classList.toggle('no-scroll', any);
   for (const node of [appHeader, mainEl, appFooter, castBar]) {
@@ -4663,7 +4689,7 @@ function trapFocus(event, container) {
 // ------------------------------------------------------------------------
 
 function openDrawer(options = {}) {
-  if (playerOpen) return;
+  if (playerOpen && !playerInline) return;
   if (settingsOpen) closeSettings({ restoreFocus: false, instant: true });
   if (drawerOpen) return;
   const active = document.activeElement;
@@ -4715,7 +4741,7 @@ function closeDrawer(options = {}) {
 
   syncOverlayState();
   renderMiniDock();
-  if (returnFocus && returnFocus.isConnected && !playerOpen) focusElement(returnFocus);
+  if (returnFocus && returnFocus.isConnected && !(playerOpen && !playerInline)) focusElement(returnFocus);
   scheduleHeroTimer();
 }
 
@@ -4724,7 +4750,7 @@ function closeDrawer(options = {}) {
 // ------------------------------------------------------------------------
 
 function openSettings(options = {}) {
-  if (playerOpen) return;
+  if (playerOpen && !playerInline) return;
   if (drawerOpen) closeDrawer({ restoreFocus: false, instant: true });
   if (settingsOpen) {
     if (options.focusOutdir) focusElement(outdirInput);
@@ -4751,6 +4777,7 @@ function openSettings(options = {}) {
   window.requestAnimationFrame(() => {
     if (!settingsOpen) return;
     positionQualityThumb();
+    positionPlayerModeThumb();
     positionConcurrencyThumb();
     if (options.focusOutdir) focusElement(outdirInput);
     else focusElement(settingsClose);
@@ -4781,7 +4808,7 @@ function closeSettings(options = {}) {
 
   syncOverlayState();
   renderMiniDock();
-  if (returnFocus && returnFocus.isConnected && !playerOpen) focusElement(returnFocus);
+  if (returnFocus && returnFocus.isConnected && !(playerOpen && !playerInline)) focusElement(returnFocus);
   scheduleHeroTimer();
 }
 
@@ -5545,6 +5572,32 @@ async function loadPlayback(session) {
   }
 }
 
+function setPlayerPresentation(inline) {
+  playerInline = !!inline;
+  if (playerInline) {
+    playerOverlay.classList.remove('is-open');
+    playerOverlay.hidden = true;
+    if (viewEl) viewEl.hidden = true;
+    if (inlinePlayerHost && playerDialog.parentElement !== inlinePlayerHost) {
+      inlinePlayerHost.appendChild(playerDialog);
+    }
+    if (inlinePlayerHost) inlinePlayerHost.hidden = false;
+    playerDialog.classList.add('is-inline');
+    playerDialog.setAttribute('role', 'region');
+    playerDialog.removeAttribute('aria-modal');
+    return;
+  }
+  if (viewEl) viewEl.hidden = false;
+  if (inlinePlayerHost) inlinePlayerHost.hidden = true;
+  if (playerDialog.parentElement !== playerOverlay) playerOverlay.appendChild(playerDialog);
+  playerDialog.classList.remove('is-inline');
+  playerDialog.setAttribute('role', 'dialog');
+  playerDialog.setAttribute('aria-modal', 'true');
+  playerOverlay.hidden = false;
+  void playerOverlay.offsetWidth;
+  playerOverlay.classList.add('is-open');
+}
+
 function openPlayer(options) {
   const opts = isPlainObject(options) ? options : {};
   const liveChannelId = str(opts.liveChannelId).trim();
@@ -5571,11 +5624,17 @@ function openPlayer(options) {
   if (!playerOpen) {
     const active = document.activeElement;
     playerReturnFocus = active instanceof HTMLElement && active !== document.body ? active : null;
+    playerReturnScrollY = window.scrollY || window.pageYOffset || 0;
     stopHeroTimer();
     playerOpen = true;
-    playerOverlay.hidden = false;
-    void playerOverlay.offsetWidth;
-    playerOverlay.classList.add('is-open');
+  }
+
+  setPlayerPresentation(state.settings.playerMode === 'page');
+  if (playerInline && inlinePlayerHost) {
+    window.requestAnimationFrame(() => {
+      if (!playerOpen || !playerInline) return;
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    });
   }
 
   playerSeq += 1;
@@ -5633,7 +5692,7 @@ function openPlayer(options) {
   paintPlayerMeta();
   updatePlayerQueueButton(session);
   syncOverlayState();
-  focusElement(playerClose);
+  focusElement(playerInline ? playerDialog : playerClose);
   loadPlayback(session);
 }
 
@@ -5654,16 +5713,31 @@ function closePlayer(options = {}) {
     }
     cleanupPlayerElement(session);
   }
+  const wasInline = playerInline;
+  playerInline = false;
   if (playerMount) playerMount.replaceChildren();
 
-  playerOverlay.classList.remove('is-open');
-  window.setTimeout(() => {
-    if (!playerOpen) {
-      playerOverlay.hidden = true;
-      if (playerMount) playerMount.replaceChildren();
-      resetPlayerElements();
+  if (wasInline) {
+    if (inlinePlayerHost) inlinePlayerHost.hidden = true;
+    if (viewEl) viewEl.hidden = false;
+    if (playerDialog.parentElement !== playerOverlay) playerOverlay.appendChild(playerDialog);
+    playerDialog.classList.remove('is-inline');
+    playerDialog.setAttribute('role', 'dialog');
+    playerDialog.setAttribute('aria-modal', 'true');
+    resetPlayerElements();
+    if (options.restoreFocus !== false && window.scrollY !== playerReturnScrollY) {
+      window.scrollTo(0, playerReturnScrollY);
     }
-  }, prefersReducedMotion() ? 20 : OVERLAY_ANIM_MS);
+  } else {
+    playerOverlay.classList.remove('is-open');
+    window.setTimeout(() => {
+      if (!playerOpen) {
+        playerOverlay.hidden = true;
+        if (playerMount) playerMount.replaceChildren();
+        resetPlayerElements();
+      }
+    }, prefersReducedMotion() ? 20 : OVERLAY_ANIM_MS);
+  }
 
   syncOverlayState();
 
@@ -7622,54 +7696,62 @@ function onGlobalKeydown(event) {
   if (event.defaultPrevented) return;
 
   if (playerOpen) {
-    if (event.key === 'Tab') {
+    const modal = !playerInline;
+    const overlayOpen = settingsOpen || drawerOpen;
+    const active = document.activeElement;
+    const inPlayer = !!(active && playerDialog.contains(active));
+    if (modal && event.key === 'Tab') {
       trapFocus(event, playerDialog);
       return;
     }
     if (event.key === 'Escape') {
       // Let the browser leave native fullscreen first; don't close the modal in the same keypress.
       if (document.fullscreenElement || document.webkitFullscreenElement) return;
-      event.preventDefault();
-      closePlayer();
+      if (modal || (!overlayOpen && (inPlayer || !isTypingTarget(active)))) {
+        event.preventDefault();
+        closePlayer();
+        return;
+      }
+    }
+    // Keyboard media shortcuts when focus is on the modal frame or inside the inline player.
+    // Inside the Video.js player, Video.js' own controls and hotkeys take over.
+    if (modal || (inPlayer && !overlayOpen)) {
+      const activePlayer = playerSession;
+      const mediaEl = activePlayer && activePlayer.mediaEl;
+      if (!mediaEl) return;
+      const insideVideoJs = !!(activePlayer.playerEl && active && (active === activePlayer.playerEl || activePlayer.playerEl.contains(active)));
+      if (insideVideoJs) return;
+      const targetTag = event.target instanceof Element ? event.target.tagName : '';
+      if (targetTag === 'INPUT' || targetTag === 'TEXTAREA' || targetTag === 'SELECT' || targetTag === 'BUTTON' || targetTag === 'A') return;
+      const key = event.key.toLowerCase();
+      if (key === ' ' || key === 'k') {
+        event.preventDefault();
+        if (mediaEl.paused) {
+          try {
+            const playResult = mediaEl.play();
+            if (playResult && typeof playResult.catch === 'function') playResult.catch(() => {});
+          } catch {
+            // ignorer
+          }
+        } else {
+          try { mediaEl.pause(); } catch { /* ignorer */ }
+        }
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        const now = toFiniteNumber(mediaEl.currentTime) ?? 0;
+        mediaEl.currentTime = Math.max(0, now - 10);
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        const now = toFiniteNumber(mediaEl.currentTime) ?? 0;
+        const duration = toFiniteNumber(mediaEl.duration) ?? Infinity;
+        mediaEl.currentTime = Math.min(duration, now + 10);
+      } else if (key === 'm') {
+        event.preventDefault();
+        mediaEl.muted = !mediaEl.muted;
+      }
       return;
     }
-    // Keyboard media shortcuts when focus is on the modal frame. Inside the Video.js
-    // player, Video.js' own controls and hotkeys take over.
-    const activePlayer = playerSession;
-    const mediaEl = activePlayer && activePlayer.mediaEl;
-    if (!mediaEl) return;
-    const active = document.activeElement;
-    const insideVideoJs = !!(activePlayer.playerEl && active && (active === activePlayer.playerEl || activePlayer.playerEl.contains(active)));
-    if (insideVideoJs) return;
-    const targetTag = event.target instanceof Element ? event.target.tagName : '';
-    if (targetTag === 'INPUT' || targetTag === 'TEXTAREA' || targetTag === 'SELECT' || targetTag === 'BUTTON' || targetTag === 'A') return;
-    const key = event.key.toLowerCase();
-    if (key === ' ' || key === 'k') {
-      event.preventDefault();
-      if (mediaEl.paused) {
-        try {
-          const playResult = mediaEl.play();
-          if (playResult && typeof playResult.catch === 'function') playResult.catch(() => {});
-        } catch {
-          // ignorer
-        }
-      } else {
-        try { mediaEl.pause(); } catch { /* ignorer */ }
-      }
-    } else if (event.key === 'ArrowLeft') {
-      event.preventDefault();
-      const now = toFiniteNumber(mediaEl.currentTime) ?? 0;
-      mediaEl.currentTime = Math.max(0, now - 10);
-    } else if (event.key === 'ArrowRight') {
-      event.preventDefault();
-      const now = toFiniteNumber(mediaEl.currentTime) ?? 0;
-      const duration = toFiniteNumber(mediaEl.duration) ?? Infinity;
-      mediaEl.currentTime = Math.min(duration, now + 10);
-    } else if (key === 'm') {
-      event.preventDefault();
-      mediaEl.muted = !mediaEl.muted;
-    }
-    return;
+    if (modal) return;
   }
 
   if (settingsOpen && event.key === 'Tab') {
@@ -7772,6 +7854,7 @@ function onWindowResize() {
     resizeRaf = null;
     refreshShelfArrows();
     positionQualityThumb();
+    positionPlayerModeThumb();
     positionConcurrencyThumb();
     updateCastBarHeight();
   });
@@ -7793,6 +7876,7 @@ function bindEvents() {
   miniDock.addEventListener('click', () => openDrawer());
   settingsBtn.addEventListener('click', () => openSettings());
   settingsClose.addEventListener('click', () => closeSettings());
+  if (inlinePlayerBack) inlinePlayerBack.addEventListener('click', () => closePlayer());
   settingsOverlay.addEventListener('click', (event) => {
     if (event.target instanceof Element && event.target.closest('[data-close-settings]')) closeSettings();
   });
@@ -7951,6 +8035,14 @@ function bindEvents() {
       if (input.checked) changeConcurrency(Number(input.value));
     });
   }
+  for (const input of playerModeInputs) {
+    input.addEventListener('change', () => {
+      if (!input.checked) return;
+      state.settings.playerMode = input.value === 'page' ? 'page' : 'popup';
+      persistSettings();
+      applyOptionsUI();
+    });
+  }
   subsInput.addEventListener('change', () => {
     state.settings.subs = subsInput.checked;
     persistSettings();
@@ -8034,6 +8126,16 @@ function init() {
     if (typeof ResizeObserver === 'function') {
       const concurrencyObserver = new ResizeObserver(() => positionConcurrencyThumb());
       concurrencyObserver.observe(concurrencyGrid);
+    }
+  }
+  if (playerModeGrid) {
+    window.requestAnimationFrame(() => {
+      positionPlayerModeThumb();
+      playerModeGrid.classList.add('is-ready');
+    });
+    if (typeof ResizeObserver === 'function') {
+      const playerModeObserver = new ResizeObserver(() => positionPlayerModeThumb());
+      playerModeObserver.observe(playerModeGrid);
     }
   }
 

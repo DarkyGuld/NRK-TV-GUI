@@ -43,6 +43,29 @@
   transform: translateY(0) scale(1);
 }
 
+/* På siden: samme spiller, men i hovedinnholdet uten overlegg eller låst bakgrunn. */
+.inline-player-host {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto 28px;
+}
+
+.inline-player-back {
+  margin-bottom: 14px;
+}
+
+.player-dialog.is-inline {
+  position: relative;
+  width: 100%;
+  max-height: none;
+  margin: 0;
+  overflow: visible;
+  background: rgba(15, 15, 17, 0.96);
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
 .player-head {
   display: flex;
   align-items: flex-start;

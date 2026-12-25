@@ -74,6 +74,12 @@
   </header>
 
   <main class="app-main" id="main" tabindex="-1">
+    <div class="inline-player-host" id="inlinePlayerHost" hidden>
+      <button type="button" class="back-btn inline-player-back" id="inlinePlayerBack">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+        <span>Tilbake</span>
+      </button>
+    </div>
     <div class="view" id="view" tabindex="-1"></div>
   </main>
 
@@ -272,6 +278,35 @@
                   </div>
                 </div>
               </details>
+            </div>
+          </section>
+
+          <section class="settings-card" aria-labelledby="playbackHeading">
+            <header class="settings-card-head">
+              <span class="settings-tile tint-indigo" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m10 9 5 3-5 3V9Z"/></svg>
+              </span>
+              <div class="settings-card-copy">
+                <h3 class="settings-card-title" id="playbackHeading">Avspilling</h3>
+                <p class="settings-card-desc">Hvordan spilleren åpnes.</p>
+              </div>
+            </header>
+            <div class="settings-card-body">
+              <div class="field" role="radiogroup" aria-labelledby="playerModeLabel" aria-describedby="playerModeHelp">
+                <span class="field-label" id="playerModeLabel">Spilleråpning</span>
+                <div class="quality-grid player-mode-grid" id="playerModeGrid">
+                  <span class="quality-thumb" aria-hidden="true"></span>
+                  <label class="q-tile">
+                    <input type="radio" name="playerMode" value="popup" checked>
+                    <span class="q-box"><span class="q-name">Popup</span><span class="q-note">Over siden</span></span>
+                  </label>
+                  <label class="q-tile">
+                    <input type="radio" name="playerMode" value="page">
+                    <span class="q-box"><span class="q-name">På siden</span><span class="q-note">I innholdet</span></span>
+                  </label>
+                </div>
+                <p class="field-help" id="playerModeHelp">Popup åpner som et overlegg. På siden åpner spilleren som en egen visning øverst i innholdet, med Tilbake-knapp. Gjelder neste gang spilleren åpnes.</p>
+              </div>
             </div>
           </section>
 
