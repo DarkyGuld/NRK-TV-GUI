@@ -776,6 +776,35 @@ body.no-scroll {
   }
 }
 
+/* Fortsett å se-hylle */
+.continue-card .continue-badge {
+  background: rgba(11, 11, 12, 0.78);
+}
+
+.continue-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.24);
+  pointer-events: none;
+}
+
+.continue-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: 0 2px 2px 0;
+  background: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .continue-progress-fill {
+    transition: none;
+  }
+}
+
 /* Kategorier */
 .category-tile {
   position: relative;

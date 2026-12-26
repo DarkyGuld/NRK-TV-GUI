@@ -40,12 +40,12 @@ Skjermbildene er tatt av appens eget grensesnitt med syntetiske plassholdere;
 verken NRKs programbilder, logoer eller virkelige programtitler vises.
 Grensesnittet låner mønstre fra [HolyArrs](https://github.com/HolyArrs/HolyArrs)
 (AGPL-3.0): kanttoning på hyller og grupperte innstillingskort med ikonfliser,
-«Avansert»-seksjon og egne rader for brytere. Skjermbildet «Spiller på siden»
-viser plassholdervideo i en syntetisk spillerscene.
+«Avansert»-seksjon og egne rader for brytere. Skjermbildene «Spiller på siden»
+og «Minispiller» viser plassholdervideo i en syntetisk spillerscene.
 
 ### Forside
 
-![Forside med anbefalinger, direktekanaler og Cast nå](screenshots/hjem.png)
+![Forside med Fortsett å se, anbefalinger, direktekanaler og Cast nå](screenshots/hjem.png)
 
 ### Cast-kontroll og cast-kø
 
@@ -58,6 +58,10 @@ viser plassholdervideo i en syntetisk spillerscene.
 ### Spiller på siden
 
 ![Spiller åpnet som egen side med Tilbake-knapp](screenshots/spiller-pa-siden.png)
+
+### Minispiller
+
+![Minispiller nederst til venstre over forsiden med pause, åpne igjen og lukk](screenshots/minispiller.png)
 
 ### Serie og episoder
 
@@ -122,8 +126,9 @@ direkte fra NRKs CDN.
 
 ## Personvern og tredjepartsforespørsler
 
-- Appen har ingen kontoer, annonser, analyse eller sporing. Innstillinger og
-  cast-kø lagres lokalt i nettleseren (`localStorage`/`sessionStorage`).
+- Appen har ingen kontoer, annonser, analyse eller sporing. Innstillinger,
+  cast-kø og «Fortsett å se»-posisjoner lagres bare lokalt i nettleseren
+  (`localStorage`/`sessionStorage`, bl.a. `nrk-tv-gui.watch-progress.v1`).
 - Når appen henter katalog, søk, avspilling eller direktestrøm, kontakter
   nettleseren/serveren NRKs API-er og CDN-er. NRK mottar da IP-adresse og
   forespørsler.
@@ -150,8 +155,19 @@ direkte fra NRKs CDN.
   automatisk lokalt, og åpne «Avansert»-valg huskes.
 - **Spilleråpning**: velg mellom **Popup** (overlegg, standard) og **På siden**
   (YouTube-lignende egen visning med spilleren øverst, tittel og handlinger
-  under og «Tilbake»-knapp). På siden låses ikke bakgrunnen, og når du går
-  tilbake kommer forrige visning og skrollposisjon tilbake.
+  under og «Tilbake»-knapp). «Tilbake» eller navigasjon fra denne visningen
+  minimerer spilleren i stedet for å stoppe den.
+- **Fortsett å se**: avspillingsposisjon huskes lokalt per program og episode.
+  Forsiden får en «Fortsett å se»-hylle med fremdriftslinje, spillerknapper blir
+  «Fortsett», og episode-rader viser fremdrift eller «Sett»-merke. Når du åpner
+  samme innhold igjen, fortsetter avspillingen der du slapp.
+- **Neste episode og autoplay**: episoder i serier får en «Neste episode»-knapp
+  i spilleren. Innstillingen «Spill neste episode automatisk» (på som standard)
+  starter neste episode når en episode er ferdig – også når spilleren ligger som
+  minispiller.
+- **Minispiller**: når du forlater «På siden»-spilleren eller blar videre,
+  festes videoen nederst til venstre med pause/spill av, åpne igjen og lukk.
+  Avspillingen og posisjonen fortsetter mens du bruker resten av appen.
 - **Cast nå**: egen knapp på forsiden, detaljsider, episode-rader og i spilleren som starter
   casting med en gang – eller bytter TV-innhold direkte hvis en Cast-økt allerede er aktiv.
   «Legg i kø» er fortsatt nedlastingskøen.
@@ -166,9 +182,9 @@ direkte fra NRKs CDN.
 - **Undertekster**: lagrer `.srt` og brenner inn tekstsporet i videoen
 - **Metadata**: skriver metadata inn i fila
 - **Kø**: 1–3 samtidige nedlastinger (valgbart), med synlig fremdriftslinje,
-  hastighet/ETA, avbryt, åpne mappe og fjerning av avsluttede jobber. Kø og
-  innstillinger ligger i en skyvedrawer, og en liten nedlastingsbar vises nederst
-  mens noe lastes ned.
+  hastighet/ETA, avbryt, åpne mappe og fjerning av avsluttede jobber. Køen
+  ligger i nedlastingsskuffen og innstillinger i egen innstillingsskuff, og en
+  liten nedlastingsbar vises nederst mens noe lastes ned.
 - **Tastatur**: `/` eller `Ctrl+K` fokuserer søket, `Esc` lukker spiller/drawer eller går tilbake
 - **Nettleserhistorikk**: tilbake/frem virker mellom forside, kategorier, søk og detaljer
 - Standardmappe: `~/Downloads/NRK` (kan endres i UI-et)

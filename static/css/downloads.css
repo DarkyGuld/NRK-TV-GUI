@@ -1044,6 +1044,11 @@
   grid-template-rows: 46px;
 }
 
+.settings-card-body > .field + .setting-row {
+  margin-top: 0;
+  padding-top: 13px;
+}
+
 .settings-card .setting-list {
   margin-top: -2px;
 }

@@ -66,6 +66,131 @@
   transition: none;
 }
 
+/* Minispiller: samme spiller, festet nederst til venstre mens siden er synlig. */
+.inline-player-host.is-mini-mode {
+  width: 0;
+  height: 0;
+  max-width: none;
+  margin: 0;
+  overflow: visible;
+}
+
+.inline-player-host.is-mini-mode .inline-player-back {
+  display: none;
+}
+
+.player-dialog.is-mini {
+  position: fixed;
+  left: max(12px, env(safe-area-inset-left, 0px));
+  bottom: calc(18px + var(--dock-space, 0px) + var(--cast-bar-height, 0px) + env(safe-area-inset-bottom, 0px));
+  z-index: 65;
+  width: min(340px, calc(100vw - 24px));
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-panel);
+  background: #0b0b0c;
+  box-shadow: var(--shadow-modal);
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
+.player-dialog.is-mini .player-head {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 6;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 6px 22px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.74), transparent);
+  pointer-events: none;
+}
+
+.player-dialog.is-mini .player-head > * {
+  pointer-events: auto;
+}
+
+.player-dialog.is-mini .player-titles {
+  flex: 1;
+  min-width: 0;
+}
+
+.player-dialog.is-mini .player-kicker {
+  display: none;
+}
+
+.player-dialog.is-mini .player-title {
+  margin: 0;
+  padding-left: 4px;
+  color: #fff;
+  font: 600 12.5px / 1.25 var(--font-ui);
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+
+.player-dialog.is-mini .player-mini-play,
+.player-dialog.is-mini .player-expand {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  background: rgba(11, 11, 12, 0.78);
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.player-dialog.is-mini .player-mini-play svg,
+.player-dialog.is-mini .player-expand svg {
+  width: 15px;
+  height: 15px;
+}
+
+.player-dialog.is-mini .player-close {
+  width: 30px;
+  height: 30px;
+  background: rgba(11, 11, 12, 0.78);
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.player-dialog.is-mini .player-close svg {
+  width: 14px;
+  height: 14px;
+}
+
+.player-dialog.is-mini .player-stage {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.player-dialog.is-mini .player-bar {
+  display: none;
+}
+
+.player-dialog.is-mini .player-loading {
+  font-size: 12px;
+}
+
+.player-dialog.is-mini .spinner--lg {
+  width: 26px;
+  height: 26px;
+  border-width: 2px;
+}
+
 .player-head {
   display: flex;
   align-items: flex-start;
@@ -74,8 +199,20 @@
   padding: 2px 2px 0;
 }
 
+.player-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
 .player-titles {
   min-width: 0;
+}
+
+.player-mini-play,
+.player-expand {
+  display: none;
 }
 
 .player-kicker {

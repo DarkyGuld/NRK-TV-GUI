@@ -54,6 +54,12 @@ import {
 
 const STORAGE_KEY = 'nrk-nedlaster.options.v1';
 const ADVANCED_STORAGE_KEY = 'nrk-tv-gui.settings.advanced.v1';
+const WATCH_PROGRESS_STORAGE_KEY = 'nrk-tv-gui.watch-progress.v1';
+const WATCH_PROGRESS_LIMIT = 160;
+const WATCH_SAVE_INTERVAL_MS = 3000;
+const WATCH_MIN_SECONDS = 5;
+const WATCH_COMPLETE_MARGIN_SECONDS = 5;
+const CONTINUE_WATCHING_LIMIT = 14;
 const FALLBACK_OUTDIR = '~/Downloads/NRK';
 const SEARCH_DEBOUNCE_MS = 350;
 const POLL_ACTIVE_MS = 800;
@@ -183,6 +189,7 @@ const subsInput = document.getElementById('subsInput');
 const subsRow = document.getElementById('subsRow');
 const subsNote = document.getElementById('subsNote');
 const metadataInput = document.getElementById('metadataInput');
+const autoplayNextInput = document.getElementById('autoplayNextInput');
 const resetOptionsBtn = document.getElementById('resetOptions');
 const concurrencyGrid = document.getElementById('concurrencyGrid');
 const concurrencyThumb = concurrencyGrid ? concurrencyGrid.querySelector('.quality-thumb') : null;
@@ -207,6 +214,9 @@ const playerMeta = document.getElementById('playerMeta');
 const playerNrkLink = document.getElementById('playerNrkLink');
 const playerQueueBtn = document.getElementById('playerQueueBtn');
 const playerCastNowBtn = document.getElementById('playerCastNowBtn');
+const playerNextBtn = document.getElementById('playerNextBtn');
+const playerMiniPlayBtn = document.getElementById('playerMiniPlayBtn');
+const playerExpandBtn = document.getElementById('playerExpandBtn');
 
 const toastsEl = document.getElementById('toasts');
 const liveRegion = document.getElementById('liveRegion');
@@ -246,7 +256,7 @@ const castDuration = document.getElementById('castDuration');
 
 const state = {
   health: { status: 'loading', data: null, error: null },
-  settings: { outdir: null, quality: 'best', subs: true, metadata: true, concurrency: 1, playerMode: 'popup' },
+  settings: { outdir: null, quality: 'best', subs: true, metadata: true, concurrency: 1, playerMode: 'popup', autoplayNext: true },
   home: { status: 'idle', data: null, error: null },
   live: { status: 'idle', data: null, error: null },
   jobs: [],
@@ -296,10 +306,12 @@ let settingsHideTimer = null;
 
 let playerOpen = false;
 let playerInline = false;
+let playerMini = false;
 let playerReturnScrollY = 0;
 let playerSession = null;
 let playerSeq = 0;
 let playerReturnFocus = null;
+let watchProgress = {};
 
 let queueEpoch = 0;
 let pollTimer = null;
@@ -624,7 +636,7 @@ async function refreshHealth() {
 // ------------------------------------------------------------------------
 
 function loadStoredSettings() {
-  const settings = { outdir: null, quality: 'best', subs: true, metadata: true, concurrency: 1, playerMode: 'popup' };
+  const settings = { outdir: null, quality: 'best', subs: true, metadata: true, concurrency: 1, playerMode: 'popup', autoplayNext: true };
   storedConcurrencyPresent = false;
   let saved = null;
   try {
@@ -639,6 +651,7 @@ function loadStoredSettings() {
   if (typeof saved.subs === 'boolean') settings.subs = saved.subs;
   if (typeof saved.metadata === 'boolean') settings.metadata = saved.metadata;
   if (saved.playerMode === 'page') settings.playerMode = 'page';
+  if (typeof saved.autoplayNext === 'boolean') settings.autoplayNext = saved.autoplayNext;
   if (Number.isInteger(saved.concurrency) && saved.concurrency >= 1 && saved.concurrency <= DEFAULT_MAX_CONCURRENCY) {
     settings.concurrency = saved.concurrency;
     storedConcurrencyPresent = true;
@@ -648,8 +661,8 @@ function loadStoredSettings() {
 
 function persistSettings() {
   try {
-    const { outdir, quality, subs, metadata, concurrency, playerMode } = state.settings;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ outdir, quality, subs, metadata, concurrency, playerMode }));
+    const { outdir, quality, subs, metadata, concurrency, playerMode, autoplayNext } = state.settings;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ outdir, quality, subs, metadata, concurrency, playerMode, autoplayNext }));
   } catch {
     // Privat modus eller full lagring: valgene fungerer fortsatt i denne økten.
   }
@@ -670,6 +683,164 @@ function persistAdvancedState(open) {
   } catch {
     // Husk av «Avansert» er valgfritt.
   }
+}
+
+// ------------------------------------------------------------------------
+// Fortsett å se og avspillingsposisjon (kun lokalt i nettleseren)
+// ------------------------------------------------------------------------
+
+function compactProgressDetail(target) {
+  const normalized = normalizeCastDetailTarget(target);
+  if (!normalized) return null;
+  const card = isPlainObject(normalized.card) ? normalized.card : {};
+  return {
+    kind: normalized.kind,
+    id: normalized.id,
+    card: {
+      key: str(card.key).trim(),
+      type: str(card.type).trim() || (normalized.kind === 'series' ? 'serie' : 'program'),
+      id: str(card.id).trim() || normalized.id,
+      title: str(card.title).trim(),
+      subtitle: str(card.subtitle).trim(),
+      description: str(card.description).trim().slice(0, 600),
+      url: safeHttpUrl(card.url) || null,
+      image: safeHttpUrl(card.image) || null,
+      imageLarge: safeHttpUrl(card.imageLarge) || null,
+      backdrop: safeHttpUrl(card.backdrop) || null,
+      trailerId: str(card.trailerId).trim() || undefined,
+      seriesId: str(card.seriesId).trim() || undefined,
+      seriesTitle: str(card.seriesTitle).trim() || undefined,
+      sourceMedium: str(card.sourceMedium).trim() || undefined,
+    },
+  };
+}
+
+function normalizeProgressEntry(raw) {
+  if (!isPlainObject(raw)) return null;
+  const programId = str(raw.programId).trim();
+  const duration = toFiniteNumber(raw.duration);
+  const position = toFiniteNumber(raw.position);
+  if (!programId || duration === null || duration <= 0 || position === null || position < 0) return null;
+  const queueItem = isPlainObject(raw.queueItem)
+    ? {
+        url: str(raw.queueItem.url).trim(),
+        title: str(raw.queueItem.title).trim(),
+        series: str(raw.queueItem.series).trim() || null,
+        kind: str(raw.queueItem.kind).trim() || 'movie',
+      }
+    : null;
+  const detail = compactProgressDetail(raw.detail);
+  const updatedAt = toFiniteNumber(raw.updatedAt) ?? 0;
+  return {
+    programId,
+    title: str(raw.title).trim() || 'Avspilling',
+    kicker: str(raw.kicker).trim() || 'Program',
+    poster: safeHttpUrl(raw.poster) || null,
+    fallbackUrl: safeHttpUrl(raw.fallbackUrl) || null,
+    queueItem,
+    detail,
+    seriesId: str(raw.seriesId).trim() || null,
+    seriesTitle: str(raw.seriesTitle).trim() || null,
+    episodeTitle: str(raw.episodeTitle).trim() || null,
+    position: clamp(position, 0, duration),
+    duration,
+    completed: raw.completed === true,
+    updatedAt: Math.max(0, Math.round(updatedAt)),
+  };
+}
+
+function loadWatchProgress() {
+  const out = {};
+  try {
+    const raw = localStorage.getItem(WATCH_PROGRESS_STORAGE_KEY);
+    if (!raw) return out;
+    const parsed = JSON.parse(raw);
+    const entries = parsed && isPlainObject(parsed.entries) ? parsed.entries : null;
+    if (!entries) return out;
+    for (const value of Object.values(entries)) {
+      const entry = normalizeProgressEntry(value);
+      if (entry) out[entry.programId] = entry;
+    }
+  } catch {
+    // Ødelagt eller blokkert lagring: start med tom historikk.
+  }
+  return out;
+}
+
+function persistWatchProgress() {
+  const entries = Object.values(watchProgress)
+    .filter(isPlainObject)
+    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  if (entries.length > WATCH_PROGRESS_LIMIT) {
+    for (const old of entries.slice(WATCH_PROGRESS_LIMIT)) delete watchProgress[old.programId];
+    entries.length = WATCH_PROGRESS_LIMIT;
+  }
+  try {
+    localStorage.setItem(WATCH_PROGRESS_STORAGE_KEY, JSON.stringify({ version: 1, entries: watchProgress }));
+  } catch {
+    // Privat modus eller full lagring: fortsett uten å lagre.
+  }
+}
+
+function watchEntryFor(programId) {
+  const id = str(programId).trim();
+  return id && Object.prototype.hasOwnProperty.call(watchProgress, id) ? watchProgress[id] : null;
+}
+
+function savedResumeSeconds(programId) {
+  const entry = watchEntryFor(programId);
+  if (!entry || entry.completed) return 0;
+  if (!(entry.position >= WATCH_MIN_SECONDS)) return 0;
+  if (entry.duration - entry.position < WATCH_COMPLETE_MARGIN_SECONDS) return 0;
+  return entry.position;
+}
+
+function progressPercent(entry) {
+  if (!entry || !(entry.duration > 0)) return 0;
+  return clamp((entry.position / entry.duration) * 100, 0, 100);
+}
+
+function rememberSessionProgress(session, options = {}) {
+  if (!session || session.live || !session.progressTracked) return false;
+  const video = mediaTargetOf(session.mediaEl);
+  if (!video) return false;
+  const duration = toFiniteNumber(video.duration);
+  const position = toFiniteNumber(video.currentTime);
+  if (duration === null || duration <= 0 || position === null || position < 0) return false;
+  const nearEnd = position >= duration - WATCH_COMPLETE_MARGIN_SECONDS || position >= duration * 0.95;
+  const completed = options.completed === true || session.progressCompleted === true || nearEnd;
+  if (!completed && position < WATCH_MIN_SECONDS) return false;
+  const now = Date.now();
+  const existing = watchEntryFor(session.programId);
+  const queueItem = isPlainObject(session.queueItem)
+    ? {
+        url: str(session.queueItem.url).trim(),
+        title: str(session.queueItem.title).trim(),
+        series: str(session.queueItem.series).trim() || null,
+        kind: str(session.queueItem.kind).trim() || 'movie',
+      }
+    : null;
+  const entry = {
+    programId: session.programId,
+    title: str(session.title).trim() || 'Avspilling',
+    kicker: str(session.kicker).trim() || 'Program',
+    poster: safeHttpUrl(session.poster) || (existing && existing.poster) || null,
+    fallbackUrl: safeHttpUrl(session.fallbackUrl) || (existing && existing.fallbackUrl) || null,
+    queueItem: queueItem || (existing && existing.queueItem) || null,
+    detail: compactProgressDetail(session.detail) || (existing && existing.detail) || null,
+    seriesId: session.seriesId || (existing && existing.seriesId) || null,
+    seriesTitle: session.seriesTitle || (existing && existing.seriesTitle) || null,
+    episodeTitle: session.episodeTitle || (existing && existing.episodeTitle) || null,
+    position: completed ? duration : clamp(position, 0, duration),
+    duration,
+    completed,
+    updatedAt: now,
+  };
+  if (completed && options.completed === true) session.progressCompleted = true;
+  watchProgress[entry.programId] = entry;
+  session.lastProgressSaveAt = now;
+  persistWatchProgress();
+  return true;
 }
 
 function applyOptionsUI() {
@@ -695,6 +866,7 @@ function applyOptionsUI() {
   for (const input of playerModeInputs) {
     input.checked = input.value === settings.playerMode;
   }
+  if (autoplayNextInput) autoplayNextInput.checked = settings.autoplayNext !== false;
   positionQualityThumb();
   positionPlayerModeThumb();
   positionConcurrencyThumb();
@@ -822,7 +994,7 @@ function flagOutdirError() {
   outdirHelp.classList.add('is-error');
   showToast('Velg en lagringsmappe først.', 'error');
 
-  if (playerOpen && !playerInline) {
+  if (playerIsModal()) {
     pendingSettingsFocusOutdir = true;
     return;
   }
@@ -860,6 +1032,7 @@ function resetOptions() {
     metadata: true,
     concurrency: previousConcurrency,
     playerMode: 'popup',
+    autoplayNext: true,
   };
   clearOutdirInvalid();
   outdirInput.value = state.settings.outdir;
@@ -950,8 +1123,12 @@ function heroIsPaused() {
   return heroHoverPaused || heroFocusPaused;
 }
 
+function playerIsModal() {
+  return !!(playerOpen && !playerInline && !playerMini);
+}
+
 function overlayIsOpen() {
-  return drawerOpen || settingsOpen || (playerOpen && !playerInline);
+  return drawerOpen || settingsOpen || playerIsModal();
 }
 
 function scheduleHeroTimer(delay = HERO_INTERVAL) {
@@ -1020,14 +1197,15 @@ function buildHeroActions(card, baseKey) {
   const title = cardTitleOf(card);
 
   if (card.type === 'program' || card.type === 'episode') {
+    const resumeAt = savedResumeSeconds(card.id);
     actions.append(
       el('button', {
         type: 'button',
         class: 'btn btn-primary',
-        dataset: { focusKey: `${baseKey}:play` },
-        attrs: { 'aria-label': `Spill av: ${title}` },
+        dataset: { focusKey: `${baseKey}:play`, playerProgramId: str(card.id), playerTitle: title },
+        attrs: { 'aria-label': `${resumeAt ? 'Fortsett' : 'Spill av'}: ${title}` },
         on: { click: () => { const opts = playbackOptionsForCard(card); if (opts) openPlayer(opts); } },
-      }, svgIcon('play'), el('span', { text: 'Spill av' })),
+      }, svgIcon('play'), el('span', { text: resumeAt ? 'Fortsett' : 'Spill av' })),
       el('button', {
         type: 'button',
         class: 'btn btn-ghost cast-now-btn',
@@ -1395,6 +1573,150 @@ function buildShelfSection(options) {
   }, head, el('div', { class: 'rail-shell' }, rail));
 }
 
+function continueWatchingEntries() {
+  const seen = new Set();
+  const entries = [];
+  Object.values(watchProgress)
+    .filter((entry) => isPlainObject(entry)
+      && !entry.completed
+      && entry.programId
+      && entry.title
+      && entry.position >= WATCH_MIN_SECONDS
+      && entry.duration > WATCH_MIN_SECONDS
+      && entry.duration - entry.position >= WATCH_COMPLETE_MARGIN_SECONDS)
+    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+    .forEach((entry) => {
+      const key = entry.seriesId ? `series:${entry.seriesId}` : `program:${entry.programId}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      entries.push(entry);
+    });
+  return entries.slice(0, CONTINUE_WATCHING_LIMIT);
+}
+
+function resumeWatchEntry(entry) {
+  if (!isPlainObject(entry) || !str(entry.programId).trim()) return;
+  openPlayer({
+    programId: entry.programId,
+    title: entry.title,
+    kicker: entry.kicker,
+    fallbackUrl: entry.fallbackUrl,
+    poster: entry.poster,
+    queueItem: entry.queueItem,
+    detail: entry.detail,
+    seriesId: entry.seriesId,
+    seriesTitle: entry.seriesTitle,
+    episodeTitle: entry.episodeTitle,
+    episodeId: entry.programId,
+    startAt: entry.position,
+  });
+}
+
+function buildContinueWatchingSection() {
+  const entries = continueWatchingEntries();
+  if (!entries.length) return null;
+  const headingId = `shelfTitle-${++shelfUid}`;
+  const rail = el('ul', {
+    class: 'rail',
+    attrs: { tabindex: '0', 'aria-label': 'Fortsett å se – bla vannrett' },
+  });
+
+  entries.forEach((entry) => {
+    const title = str(entry.title).trim() || 'Fortsett';
+    const sub = str(entry.kicker).trim() || 'Avspilling';
+    const remaining = formatDuration(Math.max(0, entry.duration - entry.position)) || '';
+    const aria = `Fortsett å se: ${title}. ${sub}.${remaining ? ` ${remaining} igjen.` : ''}`;
+    const percent = progressPercent(entry);
+    const hit = el('button', {
+      type: 'button',
+      class: 'shelf-hit',
+      dataset: { continueId: entry.programId, focusKey: `continue:${entry.programId}` },
+      attrs: { 'aria-label': aria, title: `Fortsett fra ${formatDuration(entry.position) || 'lagret posisjon'}` },
+      on: { click: () => resumeWatchEntry(entry) },
+    },
+      createThumb(entry.poster, { className: 'card-thumb' }),
+      el('span', { class: 'shelf-scrim', attrs: { 'aria-hidden': 'true' } }),
+      el('span', { class: 'type-badge continue-badge', text: 'Fortsett' }),
+      el('span', { class: 'shelf-overlay' },
+        el('span', { class: 'shelf-title-text', text: title }),
+        el('span', { class: 'shelf-sub', text: sub })
+      ),
+      el('span', { class: 'continue-progress', attrs: { 'aria-hidden': 'true' } },
+        el('span', { class: 'continue-progress-fill', attrs: { style: `width:${percent.toFixed(1)}%` } })
+      )
+    );
+    const art = el('div', { class: 'shelf-art' }, hit,
+      el('button', {
+        type: 'button',
+        class: 'shelf-play',
+        attrs: { 'aria-label': `Fortsett å se: ${title}`, title: 'Fortsett' },
+        on: { click: () => resumeWatchEntry(entry) },
+      }, svgIcon('play'))
+    );
+    rail.append(el('li', { class: 'rail-item' }, el('article', { class: 'shelf-card continue-card' }, art)));
+  });
+
+  const prevButton = el('button', {
+    type: 'button',
+    class: 'icon-btn rail-arrow',
+    attrs: { 'aria-label': 'Rull Fortsett å se mot venstre', title: 'Forrige' },
+  }, svgIcon('arrowLeft'));
+  const nextButton = el('button', {
+    type: 'button',
+    class: 'icon-btn rail-arrow',
+    attrs: { 'aria-label': 'Rull Fortsett å se mot høyre', title: 'Neste' },
+  }, svgIcon('arrowRight'));
+  prevButton.disabled = true;
+  nextButton.disabled = true;
+
+  const scrollRail = (direction) => {
+    const amount = Math.max(240, Math.round(rail.clientWidth * 0.8));
+    try {
+      rail.scrollBy({ left: direction * amount, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    } catch {
+      rail.scrollLeft += direction * amount;
+    }
+  };
+  prevButton.addEventListener('click', () => scrollRail(-1));
+  nextButton.addEventListener('click', () => scrollRail(1));
+  throttleRailScroll(rail);
+
+  const section = el('section', {
+    class: 'shelf continue-shelf',
+    id: 'continueWatching',
+    attrs: { 'aria-labelledby': headingId },
+  },
+    el('div', { class: 'shelf-head' },
+      el('h2', { class: 'shelf-title', id: headingId, text: 'Fortsett å se' }),
+      el('div', { class: 'shelf-arrows' }, prevButton, nextButton)
+    ),
+    el('div', { class: 'rail-shell' }, rail)
+  );
+  return section;
+}
+
+function refreshContinueWatchingShelf() {
+  if (mode !== 'home' || state.home.status !== 'ready') return;
+  const home = viewEl.querySelector('.home-view');
+  if (!home) return;
+  const existing = home.querySelector('#continueWatching');
+  const fresh = buildContinueWatchingSection();
+  if (existing && fresh) {
+    existing.replaceWith(fresh);
+  } else if (existing) {
+    existing.remove();
+  } else if (fresh) {
+    const anchor = home.querySelector('.hero-billboard');
+    if (anchor) anchor.insertAdjacentElement('afterend', fresh);
+    else {
+      const heading = home.querySelector('h1.sr-only');
+      if (heading) heading.insertAdjacentElement('afterend', fresh);
+      else home.prepend(fresh);
+    }
+  }
+  window.requestAnimationFrame(() => refreshShelfArrows());
+}
+
 function buildCategoryTile(category, index) {
   const id = str(category.id).trim();
   const title = str(category.title).trim() || 'Kategori';
@@ -1697,12 +2019,14 @@ function scrollToLiveShelf() {
   return true;
 }
 
-function closeInlinePlayerForNavigation() {
-  if (playerOpen && playerInline) closePlayer({ restoreFocus: false });
+function minimizeInlinePlayerForNavigation() {
+  if (playerOpen && playerInline) {
+    minimizePlayer({ restoreFocus: false, restoreScroll: false });
+  }
 }
 
 function goToLive() {
-  closeInlinePlayerForNavigation();
+  minimizeInlinePlayerForNavigation();
   if (mode === 'home' && state.home.status === 'ready') {
     if (state.live.status === 'idle') loadLive();
     if (scrollToLiveShelf()) return;
@@ -1808,6 +2132,8 @@ function renderHomeView() {
   if (data.hero.length) {
     parts.push(buildHero(data.hero, { heroKey: 'home', initialIndex: homeHeroIndex, ariaLabel: 'Utvalgte titler' }));
   }
+  const continueSection = buildContinueWatchingSection();
+  if (continueSection) parts.push(continueSection);
   parts.push(renderLiveShelf());
 
   const firstSections = data.sections.slice(0, 2);
@@ -1904,7 +2230,7 @@ function applyPendingHomeScroll() {
 }
 
 function goHome(options = {}) {
-  closeInlinePlayerForNavigation();
+  minimizeInlinePlayerForNavigation();
   const toCategories = options.toCategories === true;
   const toLive = options.toLive === true;
   const focusSearch = options.focusSearch === true;
@@ -1943,7 +2269,7 @@ function goHome(options = {}) {
 }
 
 function goToCategories() {
-  closeInlinePlayerForNavigation();
+  minimizeInlinePlayerForNavigation();
   if (mode === 'home' && state.home.status === 'ready') {
     const target = document.getElementById('categories');
     if (target) {
@@ -2151,6 +2477,7 @@ function playbackOptionsForCard(card) {
   }
   const id = str(card.id).trim();
   if (!id) return null;
+  const isEpisode = card.type === 'episode';
   return {
     programId: id,
     title: cardTitleOf(card),
@@ -2159,6 +2486,10 @@ function playbackOptionsForCard(card) {
     poster: cardHeroImage(card),
     queueItem: buildQueueItemFromCard(card),
     detail: castDetailTargetForCard(card),
+    seriesId: isEpisode ? str(card.seriesId).trim() || null : null,
+    seriesTitle: isEpisode ? str(card.seriesTitle).trim() || str(card.subtitle).trim() || null : null,
+    episodeId: isEpisode ? id : null,
+    episodeTitle: isEpisode ? cardTitleOf(card) : null,
   };
 }
 
@@ -2657,13 +2988,15 @@ function renderItemView() {
     text: description || 'Ingen beskrivelse tilgjengelig.',
   });
 
+  const resumeAt = savedResumeSeconds(str(result.id).trim());
   const playButton = el('button', {
     type: 'button',
     class: 'btn btn-primary',
     id: 'itemPlayBtn',
-    dataset: { focusKey: 'item-play' },
+    dataset: { focusKey: 'item-play', playerProgramId: str(result.id).trim(), playerTitle: title },
+    attrs: { 'aria-label': `${resumeAt ? 'Fortsett' : 'Spill av'}: ${title}` },
     on: { click: () => openItemPlayer(detail) },
-  }, svgIcon('play'), el('span', { text: 'Spill av' }));
+  }, svgIcon('play'), el('span', { text: resumeAt ? 'Fortsett' : 'Spill av' }));
 
   const queueButton = el('button', {
     type: 'button',
@@ -2749,6 +3082,10 @@ function openItemPlayer(detail) {
     showToast('Fant ingen avspillingslenke for dette innslaget.', 'error');
     return;
   }
+  const isEpisode = result.type === 'episode';
+  const seriesInfo = isPlainObject(detail.seriesInfo) ? detail.seriesInfo : null;
+  const seriesId = (seriesInfo && str(seriesInfo.seriesId).trim()) || str(result.seriesId).trim() || null;
+  const seriesTitle = (seriesInfo && str(seriesInfo.title).trim()) || str(result.seriesTitle).trim() || str(result.subtitle).trim() || null;
   openPlayer({
     programId: id,
     title: item.title,
@@ -2757,6 +3094,10 @@ function openItemPlayer(detail) {
     poster: safeHttpUrl(result.backdrop) || safeHttpUrl(result.imageLarge) || safeHttpUrl(result.image),
     queueItem: item,
     detail: castDetailTargetForCard(result),
+    seriesId: isEpisode ? seriesId : null,
+    seriesTitle: isEpisode ? seriesTitle : null,
+    episodeId: isEpisode ? id : null,
+    episodeTitle: isEpisode ? item.title : null,
   });
 }
 
@@ -2964,6 +3305,30 @@ function openSeriesTrailer(detail) {
   });
 }
 
+function flattenSeriesEpisodes(data) {
+  const list = [];
+  const groups = data && Array.isArray(data.groups) ? data.groups : [];
+  groups.forEach((group) => {
+    const episodes = group && Array.isArray(group.episodes) ? group.episodes : [];
+    episodes.forEach((episode, episodeIndex) => {
+      if (!episode || !str(episode.id).trim()) return;
+      const display = splitEpisodeTitle(episode.title, episodeIndex);
+      list.push({
+        id: str(episode.id).trim(),
+        title: str(episode.title).trim(),
+        label: display.label,
+        number: display.number,
+        subtitle: str(episode.subtitle).trim(),
+        duration: str(episode.duration).trim(),
+        url: str(episode.url).trim(),
+        kind: episode.kind === 'instalment' ? 'instalment' : 'episode',
+        groupLabel: str(group.label).trim(),
+      });
+    });
+  });
+  return list;
+}
+
 function openEpisodePlayer(detail, group, episode, displayLabel, fallbackIndex) {
   const id = str(episode.id).trim();
   if (!id) {
@@ -2973,6 +3338,8 @@ function openEpisodePlayer(detail, group, episode, displayLabel, fallbackIndex) 
   const seriesTitle = detail.data ? detail.data.title : 'Serie';
   const label = str(displayLabel).trim() || splitEpisodeTitle(episode.title, fallbackIndex || 0).label;
   const groupLabel = group && group.label ? ` · ${group.label}` : '';
+  const episodeList = flattenSeriesEpisodes(detail.data);
+  const episodeIndex = episodeList.findIndex((item) => item.id === id);
   const queueItem = {
     url: episode.url,
     title: `${seriesTitle} – ${episode.title}`,
@@ -2987,6 +3354,12 @@ function openEpisodePlayer(detail, group, episode, displayLabel, fallbackIndex) 
     poster: detail.data ? (detail.data.backdrop || detail.data.imageLarge || detail.data.image) : null,
     queueItem,
     detail: castDetailTargetForSeriesDetail(detail),
+    seriesId: str(detail.id).trim() || null,
+    seriesTitle,
+    episodeId: id,
+    episodeTitle: episode.title,
+    episodeList,
+    episodeIndex,
   });
 }
 
@@ -3071,6 +3444,45 @@ function onSeriesGroupsChange(event) {
   }
 }
 
+function paintEpisodeProgress(row, episodeId) {
+  if (!row || !episodeId) return;
+  const main = row.querySelector('.episode-main');
+  const titleRow = row.querySelector('.episode-title-row');
+  if (!main || !titleRow) return;
+  main.querySelectorAll('.episode-progress').forEach((node) => node.remove());
+  titleRow.querySelectorAll('.episode-seen').forEach((node) => node.remove());
+  const entry = watchEntryFor(episodeId);
+  if (!entry) return;
+  if (entry.completed) {
+    titleRow.append(el('span', { class: 'episode-seen' }, svgIcon('check'), el('span', { text: 'Sett' })));
+    return;
+  }
+  if (entry.position < WATCH_MIN_SECONDS || !(entry.duration > 0)) return;
+  const percent = progressPercent(entry);
+  main.append(el('span', { class: 'episode-progress', attrs: { 'aria-hidden': 'true' } },
+    el('span', { class: 'episode-progress-fill', attrs: { style: `width:${percent.toFixed(1)}%` } })
+  ));
+}
+
+function refreshResumeButtons() {
+  if (!viewEl) return;
+  viewEl.querySelectorAll('[data-player-program-id]').forEach((button) => {
+    const id = str(button.dataset.playerProgramId).trim();
+    if (!id) return;
+    const title = str(button.dataset.playerTitle).trim();
+    const resumeAt = savedResumeSeconds(id);
+    const label = button.querySelector('span:last-child');
+    if (label) label.textContent = resumeAt ? 'Fortsett' : 'Spill av';
+    button.setAttribute('aria-label', `${resumeAt ? 'Fortsett' : 'Spill av'}: ${title}`);
+  });
+}
+
+function refreshEpisodeProgressMarkers() {
+  viewEl.querySelectorAll('.episode-row[data-episode-id]').forEach((row) => {
+    paintEpisodeProgress(row, row.dataset.episodeId);
+  });
+}
+
 function fillSeriesGroups(container, detail) {
   container.replaceChildren();
 
@@ -3151,13 +3563,19 @@ function fillSeriesGroups(container, detail) {
         el('span', { class: 'checkbox-ui', attrs: { 'aria-hidden': 'true' } }),
         el('span', { class: 'episode-num', attrs: { 'aria-hidden': 'true' }, text: display.number }),
         el('span', { class: 'episode-main' },
-          el('span', { class: 'episode-title', text: display.label }),
+          el('span', { class: 'episode-title-row' },
+            el('span', { class: 'episode-title', text: display.label })
+          ),
           episode.subtitle ? el('span', { class: 'episode-sub', text: episode.subtitle }) : null
         ),
         episode.duration ? el('span', { class: 'episode-duration', text: episode.duration }) : null
       );
 
-      const row = el('div', { class: 'episode-row' + (checked ? ' is-selected' : '') }, hit);
+      const row = el('div', {
+        class: 'episode-row' + (checked ? ' is-selected' : ''),
+        dataset: episode.id ? { episodeId: episode.id } : {},
+      }, hit);
+      if (episode.id) paintEpisodeProgress(row, episode.id);
       if (episode.id) {
         row.append(el('button', {
           type: 'button',
@@ -3709,7 +4127,7 @@ async function runSearch(query) {
 function startSearchNow(query) {
   const q = str(query).trim();
   if (!q || isUrlLike(q)) return;
-  closeInlinePlayerForNavigation();
+  minimizeInlinePlayerForNavigation();
   ensureSearchSession();
   cancelPendingSearch();
   directState = null;
@@ -3804,7 +4222,7 @@ function handleSearchSubmit(event) {
   if (event && typeof event.preventDefault === 'function') event.preventDefault();
   const trimmed = searchInput.value.trim();
   if (isUrlLike(trimmed)) {
-    closeInlinePlayerForNavigation();
+    minimizeInlinePlayerForNavigation();
     queueDirect();
     return;
   }
@@ -4390,7 +4808,10 @@ function onPopState(event) {
     leaving.descriptor = descriptorForCurrentView();
   }
 
-  if (playerOpen) closePlayer({ restoreFocus: false });
+  if (playerOpen) {
+    if (playerInline) minimizePlayer({ restoreFocus: false, restoreScroll: false });
+    else if (playerIsModal()) closePlayer({ restoreFocus: false });
+  }
   if (drawerOpen) closeDrawer({ restoreFocus: false, instant: true });
   if (settingsOpen) closeSettings({ restoreFocus: false, instant: true });
 
@@ -4636,7 +5057,7 @@ function renderView() {
 // ------------------------------------------------------------------------
 
 function syncOverlayState() {
-  const any = drawerOpen || settingsOpen || (playerOpen && !playerInline);
+  const any = drawerOpen || settingsOpen || playerIsModal();
   document.documentElement.classList.toggle('no-scroll', any);
   document.body.classList.toggle('no-scroll', any);
   for (const node of [appHeader, mainEl, appFooter, castBar]) {
@@ -4689,7 +5110,7 @@ function trapFocus(event, container) {
 // ------------------------------------------------------------------------
 
 function openDrawer(options = {}) {
-  if (playerOpen && !playerInline) return;
+  if (playerIsModal()) return;
   if (settingsOpen) closeSettings({ restoreFocus: false, instant: true });
   if (drawerOpen) return;
   const active = document.activeElement;
@@ -4741,7 +5162,7 @@ function closeDrawer(options = {}) {
 
   syncOverlayState();
   renderMiniDock();
-  if (returnFocus && returnFocus.isConnected && !(playerOpen && !playerInline)) focusElement(returnFocus);
+  if (returnFocus && returnFocus.isConnected && !playerIsModal()) focusElement(returnFocus);
   scheduleHeroTimer();
 }
 
@@ -4750,7 +5171,7 @@ function closeDrawer(options = {}) {
 // ------------------------------------------------------------------------
 
 function openSettings(options = {}) {
-  if (playerOpen && !playerInline) return;
+  if (playerIsModal()) return;
   if (drawerOpen) closeDrawer({ restoreFocus: false, instant: true });
   if (settingsOpen) {
     if (options.focusOutdir) focusElement(outdirInput);
@@ -4808,7 +5229,7 @@ function closeSettings(options = {}) {
 
   syncOverlayState();
   renderMiniDock();
-  if (returnFocus && returnFocus.isConnected && !(playerOpen && !playerInline)) focusElement(returnFocus);
+  if (returnFocus && returnFocus.isConnected && !playerIsModal()) focusElement(returnFocus);
   scheduleHeroTimer();
 }
 
@@ -4826,6 +5247,23 @@ function cleanupPlayerElement(session) {
     if (target.watchdog) {
       window.clearTimeout(target.watchdog);
       target.watchdog = null;
+    }
+    if (target.autoNextTimer) {
+      window.clearTimeout(target.autoNextTimer);
+      target.autoNextTimer = null;
+    }
+    if (target.progressCleanup) {
+      try {
+        target.progressCleanup();
+      } catch {
+        // ignorer
+      }
+    }
+    target.progressCleanup = null;
+    target.videoBound = false;
+    target.videoEl = null;
+    if (target.skinEl) {
+      try { target.skinEl.classList.remove('is-mini'); } catch { /* ignorer */ }
     }
     stopSubtitleSelection(target);
     stopCaptionOverlay(target);
@@ -4893,6 +5331,12 @@ function resetPlayerElements() {
   playerErrorLink.hidden = true;
   playerErrorLink.removeAttribute('href');
   playerRetryBtn.hidden = false;
+  if (playerNextBtn) {
+    playerNextBtn.hidden = true;
+    playerNextBtn.replaceChildren();
+    playerNextBtn.removeAttribute('aria-label');
+    playerNextBtn.removeAttribute('title');
+  }
 }
 
 function updatePlayerLinks(session) {
@@ -5268,6 +5712,10 @@ const CAPTION_OVERLAY_CSS = `
     bottom: calc(82px + env(safe-area-inset-bottom, 0px));
   }
 }
+:host(.is-mini) media-controls,
+:host(.is-mini) media-title {
+  display: none !important;
+}
 `;
 
 function stopCaptionOverlay(session) {
@@ -5461,11 +5909,13 @@ async function mountVideoJsPlayer(session, streamUrl) {
   session.castEl = castEl;
   applyCastElement(castEl, session, streamUrl);
   playerEl.append(skinEl, castEl);
+  skinEl.classList.toggle('is-mini', playerMini);
 
   playerMount.replaceChildren(playerEl);
   setupSubtitleSelection(session, mediaEl);
   setupCaptionOverlay(session, mediaEl);
   setupCastButtonIntercept(session, skinEl);
+  bindPlayerVideoEvents(session, mediaEl);
   session.phase = 'loading';
   playerLoading.hidden = false;
   playerLoadingText.textContent = session.live ? 'Kobler til direktesending …' : 'Laster avspilling …';
@@ -5526,6 +5976,10 @@ async function loadPlayback(session) {
   session.errorHandled = false;
   session.ready = false;
   session.playerError = null;
+  session.startApplied = false;
+  session.videoBound = false;
+  session.videoEl = null;
+  session.lastProgressSaveAt = 0;
 
   playerMount.replaceChildren();
   playerLoading.hidden = false;
@@ -5582,30 +6036,326 @@ async function loadPlayback(session) {
   }
 }
 
-function setPlayerPresentation(inline) {
-  playerInline = !!inline;
-  if (playerInline) {
-    playerOverlay.classList.remove('is-open');
-    playerOverlay.hidden = true;
-    if (viewEl) viewEl.hidden = true;
-    if (inlinePlayerHost && playerDialog.parentElement !== inlinePlayerHost) {
-      inlinePlayerHost.appendChild(playerDialog);
+function sessionVideoEl(session) {
+  return session && session.mediaEl ? mediaTargetOf(session.mediaEl) : null;
+}
+
+function updateMiniPlayerControls(session) {
+  if (!playerMiniPlayBtn) return;
+  const active = session && session === playerSession ? session : null;
+  const video = active ? sessionVideoEl(active) : null;
+  const paused = !video || video.paused || video.ended;
+  playerMiniPlayBtn.replaceChildren(svgIcon(paused ? 'play' : 'pause'));
+  playerMiniPlayBtn.setAttribute('aria-label', paused ? 'Spill av i minispilleren' : 'Pause minispilleren');
+  playerMiniPlayBtn.title = paused ? 'Spill av' : 'Pause';
+}
+
+function toggleMiniPlayerPlayback() {
+  const session = playerSession;
+  if (!playerOpen || !session) return;
+  const video = sessionVideoEl(session);
+  if (!video) return;
+  if (video.paused || video.ended) {
+    try {
+      const result = video.play();
+      if (result && typeof result.catch === 'function') result.catch(() => {});
+    } catch {
+      // ignorer
     }
-    if (inlinePlayerHost) inlinePlayerHost.hidden = false;
-    playerDialog.classList.add('is-inline');
-    playerDialog.setAttribute('role', 'region');
-    playerDialog.removeAttribute('aria-modal');
+  } else {
+    try { video.pause(); } catch { /* ignorer */ }
+  }
+  updateMiniPlayerControls(session);
+}
+
+function nextEpisodeForSession(session) {
+  if (!session || session.live || !session.isEpisode || !Array.isArray(session.episodeList)) return null;
+  const index = Number.isInteger(session.episodeIndex) && session.episodeIndex >= 0
+    ? session.episodeIndex
+    : session.episodeList.findIndex((item) => str(item && item.id).trim() === session.programId);
+  if (index < 0 || index >= session.episodeList.length - 1) return null;
+  const next = session.episodeList[index + 1];
+  if (!next || !str(next.id).trim()) return null;
+  return { ...next, index: index + 1 };
+}
+
+function updatePlayerNextButton(session) {
+  if (!playerNextBtn) return;
+  const next = session && playerSession === session ? nextEpisodeForSession(session) : null;
+  playerNextBtn.hidden = !next;
+  playerNextBtn.replaceChildren();
+  if (!next) {
+    playerNextBtn.removeAttribute('aria-label');
+    playerNextBtn.removeAttribute('title');
     return;
   }
+  const label = str(next.label).trim() || str(next.title).trim() || 'Neste episode';
+  playerNextBtn.append(svgIcon('arrowRight'), el('span', { text: 'Neste episode' }));
+  playerNextBtn.setAttribute('aria-label', `Neste episode: ${label}`);
+  playerNextBtn.title = `Neste episode: ${label}`;
+}
+
+function applySessionStartPosition(session) {
+  if (!session || session.live || session.startApplied) return;
+  const video = sessionVideoEl(session);
+  if (!video) return;
+  const start = toFiniteNumber(session.startAt) ?? 0;
+  if (start <= 1) {
+    session.startApplied = true;
+    return;
+  }
+  const duration = toFiniteNumber(video.duration);
+  if (duration === null || duration <= 0) return;
+  if (start >= duration - 1) {
+    session.startApplied = true;
+    return;
+  }
+  if (video.readyState < 1) return;
+  try {
+    video.currentTime = start;
+    session.startApplied = true;
+    session.lastProgressSaveAt = Date.now();
+    if (video.paused) {
+      const result = video.play();
+      if (result && typeof result.catch === 'function') result.catch(() => {});
+    }
+    showToast(`Fortsetter fra ${formatDuration(start) || 'lagret posisjon'}`, 'info');
+  } catch {
+    // Prøv igjen ved neste metadata-hendelse.
+  }
+}
+
+function bindPlayerVideoEvents(session, mediaEl) {
+  if (!session || session.videoBound) return;
+  const video = mediaTargetOf(mediaEl);
+  if (!video) return;
+  session.videoBound = true;
+  session.videoEl = video;
+  const onTime = () => {
+    if (playerSession !== session) return;
+    const now = Date.now();
+    if (now - (session.lastProgressSaveAt || 0) < WATCH_SAVE_INTERVAL_MS) return;
+    rememberSessionProgress(session);
+  };
+  const onPause = () => {
+    if (playerSession !== session) return;
+    rememberSessionProgress(session);
+    updateMiniPlayerControls(session);
+  };
+  const onPlay = () => updateMiniPlayerControls(session);
+  const onEnded = () => {
+    updateMiniPlayerControls(session);
+    handleSessionEnded(session);
+  };
+  const onSeeked = () => {
+    if (playerSession !== session) return;
+    rememberSessionProgress(session);
+  };
+  const onReady = () => {
+    applySessionStartPosition(session);
+    updateMiniPlayerControls(session);
+  };
+  video.addEventListener('timeupdate', onTime);
+  video.addEventListener('pause', onPause);
+  video.addEventListener('play', onPlay);
+  video.addEventListener('playing', onPlay);
+  video.addEventListener('ended', onEnded);
+  video.addEventListener('seeked', onSeeked);
+  video.addEventListener('loadedmetadata', onReady);
+  video.addEventListener('canplay', onReady);
+  video.addEventListener('durationchange', onReady);
+  session.progressCleanup = () => {
+    video.removeEventListener('timeupdate', onTime);
+    video.removeEventListener('pause', onPause);
+    video.removeEventListener('play', onPlay);
+    video.removeEventListener('playing', onPlay);
+    video.removeEventListener('ended', onEnded);
+    video.removeEventListener('seeked', onSeeked);
+    video.removeEventListener('loadedmetadata', onReady);
+    video.removeEventListener('canplay', onReady);
+    video.removeEventListener('durationchange', onReady);
+  };
+  applySessionStartPosition(session);
+  updateMiniPlayerControls(session);
+}
+
+function handleSessionEnded(session) {
+  if (!session || session !== playerSession || !playerOpen) return;
+  session.progressCompleted = true;
+  rememberSessionProgress(session, { completed: true });
+  refreshContinueWatchingShelf();
+  refreshEpisodeProgressMarkers();
+  refreshResumeButtons();
+  updatePlayerNextButton(session);
+  announce('Avspillingen er ferdig.');
+  const next = nextEpisodeForSession(session);
+  if (next && state.settings.autoplayNext !== false) {
+    if (session.autoNextTimer) window.clearTimeout(session.autoNextTimer);
+    session.autoNextTimer = window.setTimeout(() => {
+      session.autoNextTimer = null;
+      if (playerSession !== session || !playerOpen) return;
+      playNextEpisode(session, { auto: true });
+    }, 700);
+  }
+}
+
+function playNextEpisode(session, options = {}) {
+  if (!session || session !== playerSession || !playerOpen) return false;
+  const next = nextEpisodeForSession(session);
+  if (!next) return false;
+  if (session.autoNextTimer) {
+    window.clearTimeout(session.autoNextTimer);
+    session.autoNextTimer = null;
+  }
+  rememberSessionProgress(session, { completed: options.completed === true || options.auto === true });
+  const seriesTitle = str(session.seriesTitle).trim()
+    || (session.detail && session.detail.card && str(session.detail.card.title).trim())
+    || 'Serie';
+  const groupLabel = next.groupLabel ? ` · ${next.groupLabel}` : '';
+  const queueItem = {
+    url: str(next.url).trim(),
+    title: `${seriesTitle} – ${next.title}`,
+    series: seriesTitle,
+    kind: next.kind || 'episode',
+  };
+  openPlayer({
+    programId: next.id,
+    title: str(next.label).trim() || next.title,
+    kicker: `${seriesTitle}${groupLabel}`,
+    fallbackUrl: next.url,
+    poster: session.poster,
+    queueItem,
+    detail: session.detail,
+    seriesId: session.seriesId,
+    seriesTitle,
+    episodeId: next.id,
+    episodeTitle: next.title,
+    episodeList: session.episodeList,
+    episodeIndex: next.index,
+    presentation: playerMini ? 'mini' : undefined,
+  });
+  if (options.auto) announce(`Starter neste episode: ${next.label || next.title}`);
+  else showToast(`Neste episode: ${next.label || next.title}`, 'info');
+  return true;
+}
+
+async function loadPlayerSeriesContext(session) {
+  if (!session || session.live || !session.isEpisode || session.seriesLoading || Array.isArray(session.episodeList)) return;
+  session.seriesLoading = true;
+  try {
+    let seriesId = str(session.seriesId).trim();
+    let seriesTitle = str(session.seriesTitle).trim();
+    if (!seriesId) {
+      const info = await fetchProgramSeriesInfo(session.programId);
+      if (playerSession !== session || !playerOpen) return;
+      if (info) {
+        seriesId = str(info.seriesId).trim();
+        seriesTitle = seriesTitle || str(info.title).trim();
+        session.seriesId = seriesId || null;
+        session.seriesTitle = seriesTitle || null;
+      }
+    }
+    if (!seriesId) return;
+    const data = await api('/api/series/' + encodeURIComponent(seriesId));
+    if (playerSession !== session || !playerOpen) return;
+    const normalized = normalizeSeriesData(data, { title: seriesTitle, image: session.poster });
+    const list = flattenSeriesEpisodes(normalized);
+    session.episodeList = list;
+    session.episodeIndex = list.findIndex((item) => str(item.id).trim() === session.programId);
+    if (!session.seriesTitle && normalized.title) session.seriesTitle = normalized.title;
+    updatePlayerNextButton(session);
+  } catch (error) {
+    if (error && error.name === 'AbortError') return;
+  } finally {
+    session.seriesLoading = false;
+  }
+}
+
+function setPlayerPresentation(mode) {
+  const target = mode === 'page' ? 'page' : mode === 'mini' ? 'mini' : 'popup';
+  playerInline = target === 'page';
+  playerMini = target === 'mini';
+  document.body.classList.toggle('has-mini-player', playerMini);
+  if (playerSession && playerSession.skinEl) {
+    playerSession.skinEl.classList.toggle('is-mini', playerMini);
+  }
+  if (inlinePlayerBack) inlinePlayerBack.hidden = target !== 'page';
+  if (target === 'popup') {
+    if (viewEl) viewEl.hidden = false;
+    if (inlinePlayerHost) {
+      inlinePlayerHost.hidden = true;
+      inlinePlayerHost.classList.remove('is-mini-mode');
+    }
+    if (playerDialog.parentElement !== playerOverlay) playerOverlay.appendChild(playerDialog);
+    playerDialog.classList.remove('is-inline', 'is-mini');
+    playerDialog.setAttribute('role', 'dialog');
+    playerDialog.setAttribute('aria-modal', 'true');
+    playerOverlay.hidden = false;
+    void playerOverlay.offsetWidth;
+    playerOverlay.classList.add('is-open');
+    updateMiniPlayerControls(playerSession);
+    return;
+  }
+  playerOverlay.classList.remove('is-open');
+  playerOverlay.hidden = true;
+  if (inlinePlayerHost && playerDialog.parentElement !== inlinePlayerHost) {
+    inlinePlayerHost.appendChild(playerDialog);
+  }
+  if (inlinePlayerHost) {
+    inlinePlayerHost.hidden = false;
+    inlinePlayerHost.classList.toggle('is-mini-mode', target === 'mini');
+  }
+  if (target === 'page') {
+    if (viewEl) viewEl.hidden = true;
+    playerDialog.classList.add('is-inline');
+    playerDialog.classList.remove('is-mini');
+  } else {
+    if (viewEl) viewEl.hidden = false;
+    playerDialog.classList.remove('is-inline');
+    playerDialog.classList.add('is-mini');
+  }
+  playerDialog.setAttribute('role', 'region');
+  playerDialog.removeAttribute('aria-modal');
+  updateMiniPlayerControls(playerSession);
+}
+
+function minimizePlayer(options = {}) {
+  if (!playerOpen || !playerInline) return false;
+  rememberSessionProgress(playerSession, { force: true });
+  setPlayerPresentation('mini');
+  syncOverlayState();
   if (viewEl) viewEl.hidden = false;
-  if (inlinePlayerHost) inlinePlayerHost.hidden = true;
-  if (playerDialog.parentElement !== playerOverlay) playerOverlay.appendChild(playerDialog);
-  playerDialog.classList.remove('is-inline');
-  playerDialog.setAttribute('role', 'dialog');
-  playerDialog.setAttribute('aria-modal', 'true');
-  playerOverlay.hidden = false;
-  void playerOverlay.offsetWidth;
-  playerOverlay.classList.add('is-open');
+  if (options.restoreScroll !== false && window.scrollY !== playerReturnScrollY) {
+    window.scrollTo(0, playerReturnScrollY);
+  }
+  refreshContinueWatchingShelf();
+  refreshEpisodeProgressMarkers();
+  refreshResumeButtons();
+  scheduleHeroTimer();
+  updateMiniPlayerControls(playerSession);
+  if (options.restoreFocus !== false) {
+    const focusTarget = playerReturnFocus && playerReturnFocus.isConnected ? playerReturnFocus : null;
+    if (focusTarget) focusElement(focusTarget);
+    else focusElement(playerMiniPlayBtn || playerDialog);
+  }
+  return true;
+}
+
+function expandPlayerFromMini() {
+  if (!playerOpen || !playerMini) return;
+  const targetMode = state.settings.playerMode === 'popup' ? 'popup' : 'page';
+  setPlayerPresentation(targetMode);
+  syncOverlayState();
+  if (targetMode === 'page') {
+    stopHeroTimer();
+    if (viewEl) viewEl.hidden = true;
+    window.requestAnimationFrame(() => {
+      if (playerOpen && playerInline) window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    });
+    focusElement(playerDialog);
+  } else {
+    focusElement(playerClose);
+  }
 }
 
 function openPlayer(options) {
@@ -5621,6 +6371,7 @@ function openPlayer(options) {
   if (settingsOpen) closeSettings({ restoreFocus: false, instant: true });
 
   if (playerSession) {
+    rememberSessionProgress(playerSession, { force: true });
     if (playerSession.abort) {
       try {
         playerSession.abort.abort();
@@ -5639,13 +6390,48 @@ function openPlayer(options) {
     playerOpen = true;
   }
 
-  setPlayerPresentation(state.settings.playerMode === 'page');
-  if (playerInline && inlinePlayerHost) {
-    window.requestAnimationFrame(() => {
-      if (!playerOpen || !playerInline) return;
-      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-    });
+  const title = str(opts.title).trim() || (live ? 'Direktesending' : 'Avspilling');
+  const kicker = str(opts.kicker).trim() || (live ? 'Direkte' : 'Avspilling');
+  const isTrailer = !live && (/^trailer$/i.test(kicker) || /(?:^|\s)[–-]\s*trailer$/i.test(title));
+  const queueItem = live ? null : (isPlainObject(opts.queueItem) ? opts.queueItem : null);
+  const detailTarget = live ? null : normalizeCastDetailTarget(opts.detail);
+  let seriesId = !live && !isTrailer ? str(opts.seriesId).trim() : '';
+  let seriesTitle = !live && !isTrailer ? str(opts.seriesTitle).trim() : '';
+  if (!seriesId && !live && !isTrailer && detailTarget && detailTarget.kind === 'series') {
+    seriesId = str(detailTarget.id).trim();
+    if (!seriesTitle) seriesTitle = str(detailTarget.card && detailTarget.card.title).trim();
   }
+  const queueKind = str(queueItem && queueItem.kind).trim().toLowerCase();
+  const isEpisode = !live && !isTrailer && !!(
+    opts.episodeId
+    || queueKind === 'episode'
+    || queueKind === 'instalment'
+    || /episode/i.test(kicker)
+    || (seriesId && (opts.episodeTitle || opts.episodeId))
+  );
+  let episodeList = null;
+  if (isEpisode && Array.isArray(opts.episodeList)) {
+    episodeList = opts.episodeList
+      .filter((item) => isPlainObject(item) && str(item.id).trim())
+      .map((item) => ({
+        id: str(item.id).trim(),
+        title: str(item.title).trim(),
+        label: str(item.label).trim(),
+        number: str(item.number).trim(),
+        subtitle: str(item.subtitle).trim(),
+        duration: str(item.duration).trim(),
+        url: str(item.url).trim(),
+        kind: item.kind === 'instalment' ? 'instalment' : 'episode',
+        groupLabel: str(item.groupLabel).trim(),
+      }));
+    if (!episodeList.length) episodeList = null;
+  }
+  let episodeIndex = Number.isInteger(opts.episodeIndex) ? opts.episodeIndex : -1;
+  if (episodeList && episodeIndex < 0) episodeIndex = episodeList.findIndex((item) => item.id === id);
+  const startOption = toFiniteNumber(opts.startAt);
+  const startAt = live || isTrailer
+    ? 0
+    : (startOption !== null ? Math.max(0, startOption) : savedResumeSeconds(id));
 
   playerSeq += 1;
   const session = {
@@ -5654,12 +6440,30 @@ function openPlayer(options) {
     liveChannelId: live ? liveChannelId : null,
     liveNow: live ? normalizeLiveNow(opts.liveNow) : null,
     programId: id,
-    title: str(opts.title).trim() || (live ? 'Direktesending' : 'Avspilling'),
-    kicker: str(opts.kicker).trim() || (live ? 'Direkte' : 'Avspilling'),
+    title,
+    kicker,
     fallbackUrl: safeHttpUrl(opts.fallbackUrl),
     poster: safeHttpUrl(opts.poster),
-    queueItem: live ? null : (isPlainObject(opts.queueItem) ? opts.queueItem : null),
-    detail: live ? null : normalizeCastDetailTarget(opts.detail),
+    queueItem,
+    detail: detailTarget,
+    isTrailer,
+    isEpisode,
+    seriesId: isEpisode ? (seriesId || null) : null,
+    seriesTitle: isEpisode ? (seriesTitle || null) : null,
+    episodeId: isEpisode ? id : null,
+    episodeTitle: isEpisode ? (str(opts.episodeTitle).trim() || title) : null,
+    episodeList,
+    episodeIndex,
+    seriesLoading: false,
+    startAt,
+    startApplied: false,
+    progressTracked: !live && !isTrailer && !!queueItem,
+    progressCompleted: false,
+    lastProgressSaveAt: 0,
+    videoBound: false,
+    videoEl: null,
+    progressCleanup: null,
+    autoNextTimer: null,
     queued: false,
     queueing: false,
     abort: null,
@@ -5701,16 +6505,29 @@ function openPlayer(options) {
   updatePlayerLinks(session);
   paintPlayerMeta();
   updatePlayerQueueButton(session);
+  updatePlayerNextButton(session);
+  const requestedPresentation = opts.presentation === 'mini'
+    ? 'mini'
+    : (state.settings.playerMode === 'page' ? 'page' : 'popup');
+  setPlayerPresentation(requestedPresentation);
+  if (playerInline && inlinePlayerHost) {
+    window.requestAnimationFrame(() => {
+      if (!playerOpen || !playerInline) return;
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    });
+  }
   syncOverlayState();
   focusElement(playerInline ? playerDialog : playerClose);
   loadPlayback(session);
+  if (session.isEpisode && !session.episodeList) loadPlayerSeriesContext(session);
 }
 
 function closePlayer(options = {}) {
   if (!playerOpen) return;
+  const session = playerSession;
+  if (session) rememberSessionProgress(session, { force: true });
   playerOpen = false;
   playerSeq += 1;
-  const session = playerSession;
   playerSession = null;
 
   if (session) {
@@ -5724,18 +6541,25 @@ function closePlayer(options = {}) {
     cleanupPlayerElement(session);
   }
   const wasInline = playerInline;
+  const wasMini = playerMini;
   playerInline = false;
+  playerMini = false;
+  document.body.classList.remove('has-mini-player');
+  if (inlinePlayerHost) {
+    inlinePlayerHost.hidden = true;
+    inlinePlayerHost.classList.remove('is-mini-mode');
+  }
+  if (inlinePlayerBack) inlinePlayerBack.hidden = false;
+  if (viewEl) viewEl.hidden = false;
   if (playerMount) playerMount.replaceChildren();
 
-  if (wasInline) {
-    if (inlinePlayerHost) inlinePlayerHost.hidden = true;
-    if (viewEl) viewEl.hidden = false;
+  if (wasInline || wasMini) {
     if (playerDialog.parentElement !== playerOverlay) playerOverlay.appendChild(playerDialog);
-    playerDialog.classList.remove('is-inline');
+    playerDialog.classList.remove('is-inline', 'is-mini');
     playerDialog.setAttribute('role', 'dialog');
     playerDialog.setAttribute('aria-modal', 'true');
     resetPlayerElements();
-    if (options.restoreFocus !== false && window.scrollY !== playerReturnScrollY) {
+    if (wasInline && options.restoreFocus !== false && window.scrollY !== playerReturnScrollY) {
       window.scrollTo(0, playerReturnScrollY);
     }
   } else {
@@ -5750,6 +6574,9 @@ function closePlayer(options = {}) {
   }
 
   syncOverlayState();
+  refreshContinueWatchingShelf();
+  refreshEpisodeProgressMarkers();
+  refreshResumeButtons();
 
   const returnFocus = options.restoreFocus !== false ? playerReturnFocus : null;
   playerReturnFocus = null;
@@ -7706,7 +8533,7 @@ function onGlobalKeydown(event) {
   if (event.defaultPrevented) return;
 
   if (playerOpen) {
-    const modal = !playerInline;
+    const modal = !playerInline && !playerMini;
     const overlayOpen = settingsOpen || drawerOpen;
     const active = document.activeElement;
     const inPlayer = !!(active && playerDialog.contains(active));
@@ -7717,13 +8544,16 @@ function onGlobalKeydown(event) {
     if (event.key === 'Escape') {
       // Let the browser leave native fullscreen first; don't close the modal in the same keypress.
       if (document.fullscreenElement || document.webkitFullscreenElement) return;
-      if (modal || (!overlayOpen && (inPlayer || !isTypingTarget(active)))) {
+      const canEscapeClose = modal
+        || (playerInline && !overlayOpen && (inPlayer || !isTypingTarget(active)))
+        || (playerMini && !overlayOpen && (inPlayer || !active || active === document.body));
+      if (canEscapeClose) {
         event.preventDefault();
         closePlayer();
         return;
       }
     }
-    // Keyboard media shortcuts when focus is on the modal frame or inside the inline player.
+    // Keyboard media shortcuts when focus is on the modal frame or inside the inline/mini player.
     // Inside the Video.js player, Video.js' own controls and hotkeys take over.
     if (modal || (inPlayer && !overlayOpen)) {
       const activePlayer = playerSession;
@@ -7842,6 +8672,7 @@ function onGlobalKeydown(event) {
 
 function onVisibilityChange() {
   if (document.hidden) {
+    if (playerOpen && playerSession) rememberSessionProgress(playerSession, { force: true });
     if (pollTimer) {
       window.clearTimeout(pollTimer);
       pollTimer = null;
@@ -7886,7 +8717,15 @@ function bindEvents() {
   miniDock.addEventListener('click', () => openDrawer());
   settingsBtn.addEventListener('click', () => openSettings());
   settingsClose.addEventListener('click', () => closeSettings());
-  if (inlinePlayerBack) inlinePlayerBack.addEventListener('click', () => closePlayer());
+  if (inlinePlayerBack) {
+    inlinePlayerBack.addEventListener('click', () => {
+      if (playerOpen && playerInline && playerSession && playerSession.phase !== 'error') {
+        minimizePlayer({ restoreFocus: true, restoreScroll: true });
+      } else {
+        closePlayer();
+      }
+    });
+  }
   settingsOverlay.addEventListener('click', (event) => {
     if (event.target instanceof Element && event.target.closest('[data-close-settings]')) closeSettings();
   });
@@ -7912,6 +8751,13 @@ function bindEvents() {
     if (playerSession && playerOpen) loadPlayback(playerSession);
   });
   playerQueueBtn.addEventListener('click', queuePlayerItem);
+  if (playerNextBtn) {
+    playerNextBtn.addEventListener('click', () => {
+      if (playerSession && playerOpen) playNextEpisode(playerSession);
+    });
+  }
+  if (playerMiniPlayBtn) playerMiniPlayBtn.addEventListener('click', toggleMiniPlayerPlayback);
+  if (playerExpandBtn) playerExpandBtn.addEventListener('click', expandPlayerFromMini);
   if (playerCastNowBtn) {
     playerCastNowBtn.addEventListener('click', () => {
       if (playerSession && playerOpen) switchCastToPlayerSession(playerSession);
@@ -8053,6 +8899,12 @@ function bindEvents() {
       applyOptionsUI();
     });
   }
+  if (autoplayNextInput) {
+    autoplayNextInput.addEventListener('change', () => {
+      state.settings.autoplayNext = autoplayNextInput.checked;
+      persistSettings();
+    });
+  }
   subsInput.addEventListener('change', () => {
     state.settings.subs = subsInput.checked;
     persistSettings();
@@ -8091,6 +8943,9 @@ function bindEvents() {
   document.addEventListener('fullscreenchange', syncPlayerFullscreen);
   document.addEventListener('webkitfullscreenchange', syncPlayerFullscreen);
   window.addEventListener('resize', onWindowResize);
+  window.addEventListener('pagehide', () => {
+    if (playerOpen && playerSession) rememberSessionProgress(playerSession, { force: true });
+  });
 
   // Press release can land anywhere (or on window blur), so listen broadly.
   window.addEventListener('pointerdown', onPressPointerDown, true);
@@ -8104,6 +8959,7 @@ function bindEvents() {
 
 function init() {
   state.settings = loadStoredSettings();
+  watchProgress = loadWatchProgress();
   const restoredDescriptor = initHistory();
   outdirInput.value = state.settings.outdir ?? '';
   outdirInput.placeholder = state.settings.outdir === null ? 'Henter standardmappe …' : 'Skriv inn en lagringsmappe';

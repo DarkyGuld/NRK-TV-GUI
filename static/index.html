@@ -174,7 +174,7 @@
             </span>
             Innstillinger
           </h2>
-          <p class="queue-summary">Gjelder nye nedlastinger. Endringer lagres automatisk.</p>
+          <p class="queue-summary">Gjelder nedlasting og avspilling. Endringer lagres automatisk.</p>
         </div>
         <div class="drawer-head-actions">
           <button type="button" class="icon-btn drawer-close" id="settingsClose" aria-label="Lukk innstillinger" title="Lukk">
@@ -288,7 +288,7 @@
               </span>
               <div class="settings-card-copy">
                 <h3 class="settings-card-title" id="playbackHeading">Avspilling</h3>
-                <p class="settings-card-desc">Hvordan spilleren åpnes.</p>
+                <p class="settings-card-desc">Hvordan spilleren åpnes og fortsetter.</p>
               </div>
             </header>
             <div class="settings-card-body">
@@ -306,6 +306,17 @@
                   </label>
                 </div>
                 <p class="field-help" id="playerModeHelp">Popup åpner som et overlegg. På siden åpner spilleren som en egen visning øverst i innholdet, med Tilbake-knapp. Gjelder neste gang spilleren åpnes.</p>
+              </div>
+
+              <div class="setting-row" id="autoplayNextRow">
+                <div class="setting-copy">
+                  <label class="setting-name" for="autoplayNextInput">Spill neste episode automatisk</label>
+                  <span class="setting-note" id="autoplayNextNote">Starter neste episode når en episode er ferdig</span>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="autoplayNextInput" role="switch" aria-describedby="autoplayNextNote" checked>
+                  <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+                </label>
               </div>
             </div>
           </section>
@@ -366,9 +377,15 @@
           <span class="player-kicker" id="playerKicker">Avspilling</span>
           <h2 class="player-title" id="playerTitle"></h2>
         </div>
-        <button type="button" class="icon-btn player-close" id="playerClose" aria-label="Lukk spilleren" title="Lukk">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
-        </button>
+        <div class="player-head-actions">
+          <button type="button" class="icon-btn player-mini-play" id="playerMiniPlayBtn" aria-label="Pause" title="Pause"></button>
+          <button type="button" class="icon-btn player-expand" id="playerExpandBtn" aria-label="Åpne spilleren" title="Åpne spilleren">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg>
+          </button>
+          <button type="button" class="icon-btn player-close" id="playerClose" aria-label="Lukk spilleren" title="Lukk">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
       </header>
 
       <div class="player-stage" id="playerStage">
@@ -393,6 +410,7 @@
       <footer class="player-bar">
         <div class="player-meta" id="playerMeta"></div>
         <div class="player-actions">
+          <button type="button" class="btn btn-ghost player-next-btn" id="playerNextBtn" hidden></button>
           <button type="button" class="btn btn-ghost cast-now-btn" id="playerCastNowBtn" hidden></button>
           <a class="btn btn-ghost" id="playerNrkLink" target="_blank" rel="noopener noreferrer" hidden>
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-8.5 8.5M10 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>
