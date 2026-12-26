@@ -5353,7 +5353,17 @@ function setupCaptionOverlay(session, mediaEl) {
   if (mediaShadow) {
     const hideStyle = document.createElement('style');
     hideStyle.setAttribute('data-nrk-captions', 'native-hide');
-    hideStyle.textContent = 'video::-webkit-media-text-track-container { display: none !important; opacity: 0 !important; }';
+    // Chromium skjuler den innebygde teksten i ::-webkit-media-text-track-container.
+    // Firefox har ikke den pseudo-elementet, så der skjules selve cue-tegningen med ::cue.
+    hideStyle.textContent = `
+      video::-webkit-media-text-track-container { display: none !important; opacity: 0 !important; }
+      video::cue {
+        color: transparent !important;
+        background: transparent !important;
+        text-shadow: none !important;
+        opacity: 0 !important;
+      }
+    `;
     mediaShadow.appendChild(hideStyle);
     session.captionHideStyle = hideStyle;
   }
